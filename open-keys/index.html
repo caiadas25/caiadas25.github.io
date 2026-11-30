@@ -80,8 +80,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .sheetIn .kick{color:var(--felt2);font-weight:600;font-size:14px}
 .sheetIn ol{padding-left:22px;margin:0 0 16px}
 .sheetIn li{margin-bottom:8px}
-.lkb{background:var(--lac);border-radius:14px;padding:10px;margin:14px 0 18px}
-.lkb svg{display:block;width:100%;height:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.demo{background:var(--lac);color:#f3efeb;border-radius:16px;padding:12px 12px 6px;margin:14px 0 18px}
+#shKb svg{display:block;width:100%;height:auto;max-height:46vh}
+.dcap{display:flex;align-items:center;gap:12px;min-height:56px}
+.dcap p{flex:1;margin:0;font-size:16px;font-weight:500;line-height:1.35}
+.rb[hidden]{display:none}
+.rb{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:#2a2827;color:#fff;display:grid;place-items:center;cursor:pointer}
+.dhand{transition:transform .75s cubic-bezier(.3,.7,.2,1),opacity .4s}
+.df{transition:transform .1s ease-out}
+.unit{margin-top:30px}
+.unit:first-child{margin-top:22px}
+.unit h3{font-size:22px}
+.unit h3 small{font:500 14px Figtree,sans-serif;color:var(--mute);margin-right:8px}
+.unit .path{margin-top:12px}
+@media(prefers-reduced-motion:reduce){.dhand,.df{transition:none}}
 .task{background:var(--card);border-radius:14px;padding:12px 16px;margin-bottom:18px;font-weight:500}
 .sbtns{display:flex;gap:10px;flex-wrap:wrap}
 @media(min-width:700px){.sheet{align-items:center}.sheetIn{border-radius:22px}}
@@ -178,14 +192,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
   <div class="wrap goal">
     <div>
       <h2>Goal: Mozart's Symphony No. 40</h2>
-      <p>Nine short lessons take you from finding middle C to the famous opening theme, first in an easy key, then the real one.</p>
+      <p>Fifteen small lessons, right hand only, take you from finding middle C to the famous opening theme. Each one starts with a short demo.</p>
     </div>
     <div>
       <div class="meter"><i id="gMeter"></i></div>
       <div class="mlab"><span id="gLab">0 of 11 steps</span><span>Mozart, original key</span></div>
     </div>
   </div>
-  <div class="wrap path" id="path"></div>
+  <div class="wrap" id="path"></div>
 </section>
 
 <section class="band" style="padding-top:0">
@@ -198,7 +212,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 <footer class="band foot">
   <div class="wrap">
     <p>All compositions here are centuries old and in the public domain. The arrangements are simplified right-hand melodies written for this app.</p>
-    <p>On a real piano, tap the microphone button and the app hears what you play, one note at a time. You can also play on the screen, or a computer keyboard (A W S E D F T G Y H U J K for one octave). A USB MIDI piano works where the browser allows it. Progress is saved in this browser.</p>
+    <p>The app listens to your piano through the microphone, one note at a time. No piano nearby? Tap the keys on screen, or use a computer keyboard (A W S E D F T G Y H U J K for one octave). A USB MIDI keyboard works in Chrome or Edge. Progress is saved in this browser.</p>
   </div>
 </footer>
 
@@ -206,7 +220,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
   <div class="sheetIn">
     <div class="kick" id="shKick">Lesson 1</div>
     <h2 id="shTitle">Lesson</h2>
-    <div class="lkb" id="shKb"></div>
+    <div class="chips"><span class="chip">Right hand only</span><span class="chip">Uses the microphone</span></div>
+    <div class="demo"><div id="shKb"></div><div class="dcap"><p id="shCap" aria-live="polite"></p><button class="rb" id="shReplay" hidden aria-label="Watch the demo again"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div></div>
     <ol id="shSteps"></ol>
     <div class="task" id="shTask"></div>
     <div class="sbtns">
@@ -257,7 +272,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
       <h3 id="stH">Practice</h3>
       <p id="stP">The music waits for you. Press each blue key when it lights up.</p>
       <div id="micMsg"></div>
-      <div class="sbtns"><button class="btn blue" id="stGo">Start</button><button class="btn alt" id="stMic">Use my real piano</button></div>
+      <div class="sbtns"><button class="btn blue" id="stGo">Start</button></div>
     </div>
   </div>
   <div class="ov" id="resOv">
@@ -309,48 +324,88 @@ function parse(str){
   return {notes,len:beat};
 }
 
+const C5F={C4:'1',D4:'2',E4:'3',F4:'4',G4:'5'};
 const LESSONS=[
- {id:'l1',title:'Meet the keyboard',sub:'Find every C',lo:'C3',hi:'B4',hl:{C3:'C',C4:'C',},
-  steps:['Piano keys repeat in a pattern of 12: seven white keys and five black keys.','The black keys come in groups of two and three. That pattern is your map.','The white key just left of each group of two black keys is C. Middle C is the C nearest the middle of your piano, usually under the brand name. It has a small red dot on the keys below.'],
-  task:'Press any C, four times. Any C on the keyboard counts.',
-  song:{tempo:60,bpb:4,anyOctave:true,names:true,notes:'C4 C4 C4 C4'}},
- {id:'l2',title:'Fingers have numbers',sub:'C position, thumb on middle C',lo:'C4',hi:'B4',hl:{C4:'1',D4:'2',E4:'3',F4:'4',G4:'5'},
-  steps:['Fingers are numbered on both hands: thumb 1, index 2, middle 3, ring 4, pinky 5.','Put your right thumb on middle C and rest one finger on each white key: C, D, E, F, G. This is C position, home base for your first songs.','Curve your fingers as if holding a small ball and play with the fingertips.'],
-  task:'Walk up from C to G and back down, one finger per key.',
-  song:{tempo:60,bpb:4,fingers:true,notes:'@C4 C4 D4 E4 F4 | G4w | G4 F4 E4 D4 | C4w'}},
- {id:'l3',title:'Names of the white keys',sub:'C D E F G A B',lo:'C4',hi:'B4',hl:{C4:'C',D4:'D',E4:'E',F4:'F',G4:'G',A4:'A',B4:'B'},
-  steps:['White keys use the first seven letters: C D E F G A B, then C again.','C, D and E sit around the group of two black keys. F, G, A and B sit around the group of three.','Say each name out loud as you press it. Names stay switched on for this lesson.'],
-  task:'Skip along the keys: C E G, D F A, E G B, then high C.',
-  song:{tempo:60,bpb:4,names:true,notes:'C4 E4 G4 E4 | D4 F4 A4 F4 | E4 G4 B4 G4 | C5w'}},
- {id:'l4',title:'Short and long notes',sub:'Hot Cross Buns',lo:'C4',hi:'B4',hl:{C4:'1',D4:'2',E4:'3'},
-  steps:['A taller bar on the falling track means hold the key longer.','Quarter note: 1 beat. Half note: 2 beats, with a hollow head. Whole note: 4 beats. Eighth notes: half a beat each, usually in quick pairs.','Count out loud, 1 2 3 4. In Play mode a click keeps the beat for you.'],
-  task:'Play Hot Cross Buns with fingers 3, 2, 1. Hold the long notes.',
-  song:{tempo:70,bpb:4,fingers:true,notes:'@C4 E4 D4 C4h | E4 D4 C4h | C4e C4e C4e C4e D4e D4e D4e D4e | E4 D4 C4h'}},
- {id:'l5',title:'Your first tune',sub:'Mary Had a Little Lamb',lo:'C4',hi:'B4',hl:{C4:'1',D4:'2',E4:'3',G4:'5'},
-  steps:['Three fingers do almost everything here: 1, 2 and 3 on C, D and E. Your pinky reaches G once.','Start in Practice mode. The music waits for each key.','When it feels easy, switch to Play mode at a slow tempo and keep going even after a slip.'],
+ {id:'b1',title:'Find middle C',sub:'Where to sit, where to start',lo:'C3',hi:'B4',hl:{C4:'1'},
+  steps:['Sit facing the middle of the keyboard, close enough that your elbows bend a little.','Use only your right hand. Your left hand rests on your lap for now.','Find a group of two black keys. The white key just to its left is C. The C nearest the middle is middle C.'],
+  task:'Press middle C four times with your thumb. Hold each one for two counts.',
+  song:{tempo:60,bpb:4,notes:'@C4 C4h C4h | C4h C4h'},
+  demo:[['say','Black keys come in groups of two and three.'],['groups'],['say','C is the white key just left of every group of two.'],['glow',['C3','C4'],'C',1800],['say','Middle C is the C closest to the middle. It has a small red dot here.'],['glow',['C4'],'C',1600],['hand','C4'],['say','Rest your right thumb on it and press gently.'],['play','@C4 C4h C4h']]},
+ {id:'b2',title:'Fingers 1, 2 and 3',sub:'C, D and E',lo:'C4',hi:'C5',hl:{C4:'1',D4:'2',E4:'3'},
+  steps:['Your fingers have numbers: thumb 1, index 2, middle 3, ring 4, pinky 5.','Thumb on middle C, finger 2 on D, finger 3 on E. Curve your fingers as if holding a small ball.','Play with your fingertips, and let each key come back up before the next one.'],
+  task:'Walk up C, D, E and back down to C.',
+  song:{tempo:60,bpb:4,fingers:true,notes:'@C4 C4h D4h | E4h D4h | C4w'},
+  demo:[['hand','C4'],['say','Fingers have numbers. Thumb is 1, pinky is 5.'],['fingers'],['say','Thumb on C, finger 2 on D, finger 3 on E.'],['play','@C4 C4 D4 E4h'],['say','Then back down, one finger per key.'],['play','@C4 E4 D4 C4h']]},
+ {id:'b3',title:'First song: Hot Cross Buns',sub:'Three notes, three fingers',lo:'C4',hi:'C5',hl:{C4:'1',D4:'2',E4:'3'},
+  steps:['This song uses only E, D and C, played with fingers 3, 2 and 1.','Practice mode waits for you, so there is no rush. Look at the blue key, then play it.'],
+  task:'Play Hot Cross Buns.',
+  song:{tempo:70,bpb:4,fingers:true,notes:'@C4 E4 D4 C4h | E4 D4 C4h | C4 C4 D4 D4 | E4 D4 C4h'},
+  demo:[['hand','C4'],['say','The song starts high and walks down: E, D, C.'],['play','@C4 E4 D4 C4h E4 D4 C4h'],['say','Then two Cs, two Ds, and down again.'],['play','@C4 C4 C4 D4 D4 E4 D4 C4h']]},
+ {id:'b4',title:'Add fingers 4 and 5',sub:'C position: C D E F G',lo:'C4',hi:'C5',hl:C5F,
+  steps:['Keep your thumb on C. Finger 4 rests on F, your pinky on G.','Five fingers on five keys is called C position. Most of your first songs live here.'],
+  task:'Walk up from C to G and back down.',
+  song:{tempo:60,bpb:4,fingers:true,notes:'@C4 C4 D4 E4 F4 | G4w | G4 F4 E4 D4 | C4w'},
+  demo:[['hand','C4'],['say','Finger 4 goes on F, your pinky on G.'],['glow',['F4','G4'],null,1400],['say','Five fingers, five keys. This is C position.'],['play','@C4 C4 D4 E4 F4 G4h'],['play','@C4 G4 F4 E4 D4 C4h']]},
+ {id:'b5',title:'Long and short notes',sub:'Count 1, 2, 3, 4',lo:'C4',hi:'C5',hl:{C4:'C',E4:'E',G4:'G'},
+  steps:['A whole note lasts 4 counts, a half note 2, a quarter note 1.','On the falling track, longer notes are taller bars. Keep the key down until the bar has passed.','Count out loud while you play. It feels silly, and it works.'],
+  task:'Play C, E and G, holding each note for its full count.',
+  song:{tempo:60,bpb:4,fingers:true,notes:'@C4 C4w | E4h E4h | G4 G4 G4 G4 | C4w'},
+  demo:[['say','Count steadily: 1, 2, 3, 4. A whole note lasts all four.'],['count','w'],['say','A half note lasts two counts. A quarter note lasts one.'],['count','h h q q q q'],['hand','C4'],['say','Hear the difference.'],['play','@C4 C4w E4h E4h G4 G4 G4 G4']]},
+ {id:'b6',title:'Mary Had a Little Lamb',sub:'C, D, E and a G',lo:'C4',hi:'C5',hl:{C4:'1',D4:'2',E4:'3',G4:'5'},
+  steps:['Fingers 1, 2 and 3 do almost all of this song. Your pinky plays G twice.','Try Practice first. When it feels easy, try Play mode at a slow tempo.'],
   task:'Play the whole tune in C position.',
-  song:{tempo:80,bpb:4,fingers:true,notes:'@C4 E4 D4 C4 D4 | E4 E4 E4h | D4 D4 D4h | E4 G4 G4h | E4 D4 C4 D4 | E4 E4 E4 E4 | D4 D4 E4 D4 | C4w'}},
- {id:'l6',title:'Beethoven: Ode to Joy',sub:'All five fingers',lo:'C4',hi:'B4',hl:{C4:'1',D4:'2',E4:'3',F4:'4',G4:'5'},
-  steps:['Beethoven wrote this melody in 1824 for the last movement of his Ninth Symphony.','It stays in C position and moves step by step, so your hand never has to jump.','Near the end of each line comes a dotted rhythm: long, short, long. Feel it as "lo-ong short long".'],
-  task:'Play the first half of Ode to Joy.',
-  song:{tempo:84,bpb:4,fingers:true,notes:'@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4q. D4e D4h | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h'}},
- {id:'l7',title:'Reading the staff',sub:'Mozart\'s Twinkle theme',lo:'C4',hi:'B4',hl:{C4:'C',E4:'E',G4:'G',A4:'A'},
-  steps:['Sheet music uses five lines called a staff. The curly sign at the start is the treble clef, used for the right hand.','Higher notes sit higher on the staff. The lines from the bottom are E G B D F, the spaces F A C E. Middle C sits on its own short line below.','Mozart wrote twelve variations on this tune in 1781. Your pinky stretches from G up to A.'],
-  task:'Play the theme while watching the notes on the white staff.',
-  song:{tempo:84,bpb:4,fingers:true,names:true,notes:'@C4 C4 C4 G4 G4 | A4 A4 G4h | F4 F4 E4 E4 | D4 D4 C4h | G4 G4 F4 F4 | E4 E4 D4h | G4 G4 F4 F4 | E4 E4 D4h | C4 C4 G4 G4 | A4 A4 G4h | F4 F4 E4 E4 | D4 D4 C4h'}},
- {id:'l8',title:'Black keys: sharps and flats',sub:'♯ goes up, ♭ goes down',lo:'C4',hi:'B4',hl:{'C#4':'C♯','Eb4':'E♭','F#4':'F♯','Bb4':'B♭'},
-  steps:['A sharp (♯) means the key just to the right. A flat (♭) means the key just to the left. Most of the time that is a black key.','So the black key between C and D is both C♯ and D♭. Same key, two names.','Mozart\'s Symphony No. 40 is in G minor, which uses B♭ and E♭ all the time.'],
-  task:'Each black key steps to its white neighbour.',
-  song:{tempo:60,bpb:4,names:true,notes:'F#4 G4h R | Bb4 A4h R | Eb4 D4h R | C#4 D4h R'}},
- {id:'l9',title:'The Mozart motif',sub:'Short, short, long',lo:'C4',hi:'C5',hl:{F4:'F',E4:'E',C5:'C',B4:'B',A4:'A',G4:'G',D4:'D'},
-  steps:['Symphony No. 40 (1788) opens with a sighing figure of three notes: short, short, long.','We start in A minor, a key where the tune sits on white keys, so you can focus on the rhythm.','Listen once first, then Practice. The jump up to C is the only leap.'],
+  song:{tempo:72,bpb:4,fingers:true,notes:'@C4 E4 D4 C4 D4 | E4 E4 E4h | D4 D4 D4h | E4 G4 G4h | E4 D4 C4 D4 | E4 E4 E4 E4 | D4 D4 E4 D4 | C4w'},
+  demo:[['hand','C4'],['say','Mary rocks between E, D and C.'],['play','@C4 E4 D4 C4 D4 E4 E4 E4h'],['say','Your pinky reaches G.'],['play','@C4 D4 D4 D4h E4 G4 G4h']]},
+ {id:'b7',title:'Ode to Joy, line 1',sub:'Beethoven, 1824',lo:'C4',hi:'C5',hl:C5F,
+  steps:['Beethoven wrote this melody for his Ninth Symphony. It moves one key at a time, so your hand never jumps.','This lesson is the first line only. The next one adds the second.'],
+  task:'Play the first line of Ode to Joy.',
+  song:{tempo:72,bpb:4,fingers:true,notes:'@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4 D4 D4h'},
+  demo:[['hand','C4'],['say','Up to G, back down to C, and up again.'],['play','@C4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4h']]},
+ {id:'b8',title:'Ode to Joy, line 2',sub:'Your first dotted rhythm',lo:'C4',hi:'C5',hl:C5F,
+  steps:['A dot makes a note longer. Near the end of this line the rhythm goes long, short, then a held note.','Say it as you play: "lo-ong, short, hold".'],
+  task:'Play the second line, with the dotted rhythm at the end.',
+  song:{tempo:72,bpb:4,fingers:true,notes:'@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h'},
+  demo:[['say','New rhythm: long, short, hold.'],['count','q. e h'],['hand','C4'],['play','@C4 D4q. C4e C4h'],['say','Now the whole line.'],['play','@C4 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4q. C4e C4h']]},
+ {id:'b9',title:'Reading the staff',sub:'Where notes live on paper',lo:'C4',hi:'C5',hl:{C4:'C',D4:'D',E4:'E',F4:'F',G4:'G'},
+  steps:['Music is written on five lines called a staff. The curly sign at the start is the treble clef, for the right hand.','Higher on the staff means higher on the keyboard. Middle C sits on its own short line just below the staff.','Note names stay on for this lesson. Match each written note to its key.'],
+  task:'Play the notes as they appear on the staff.',
+  song:{tempo:60,bpb:4,names:true,notes:'@C4 C4h E4h | G4h E4h | D4h F4h | E4w'},
+  demo:[['say','Music is written on five lines called a staff.'],['staff','C4 E4 G4 D4 F4 E4'],['say','Higher on the staff means higher on the keyboard.']]},
+ {id:'b10',title:'Stretch to A',sub:'Twinkle, first half',lo:'C4',hi:'C5',hl:{C4:'1',G4:'5',A4:'A'},
+  steps:['Keep your hand in C position. When the tune reaches A, stretch your pinky one key past G.','Mozart wrote twelve variations on this tune in 1781.'],
+  task:'Play the first half of Twinkle, Twinkle.',
+  song:{tempo:72,bpb:4,fingers:true,notes:'@C4 C4 C4 G4 G4 | A4:5 A4:5 G4h | F4 F4 E4 E4 | D4 D4 C4h'},
+  demo:[['hand','C4'],['say','Your pinky stretches from G up to A.'],['glow',['A4'],'A',1300],['play','@C4 C4 C4 G4 G4 A4:5 A4:5 G4h'],['say','Then down, two of each.'],['play','@C4 F4 F4 E4 E4 D4 D4 C4h']]},
+ {id:'b11',title:'Twinkle, the whole tune',sub:'Your longest piece so far',lo:'C4',hi:'C5',hl:{C4:'1',G4:'5',A4:'A'},
+  steps:['The middle part walks down from G to D, twice. Then the first half comes back.','If you lose your place, look for the blue key. The music waits.'],
+  task:'Play the whole of Twinkle, Twinkle.',
+  song:{tempo:76,bpb:4,fingers:true,notes:'@C4 C4 C4 G4 G4 | A4:5 A4:5 G4h | F4 F4 E4 E4 | D4 D4 C4h | G4 G4 F4 F4 | E4 E4 D4h | G4 G4 F4 F4 | E4 E4 D4h | C4 C4 G4 G4 | A4 A4 G4h | F4 F4 E4 E4 | D4 D4 C4h'},
+  demo:[['hand','C4'],['say','The new middle part walks down from G.'],['play','@C4 G4 G4 F4 F4 E4 E4 D4h']]},
+ {id:'b12',title:'Black keys: sharps and flats',sub:'♯ goes up, ♭ goes down',lo:'C4',hi:'C5',hl:{'C#4':'C♯','Eb4':'E♭','F#4':'F♯','Bb4':'B♭'},
+  steps:['A sharp (♯) means the key just to the right. A flat (♭) means the key just to the left.','The black key between C and D is both C♯ and D♭. Same key, two names.',"Mozart's 40th uses black keys, so this is good preparation."],
+  task:'Play each black key, then step to its white neighbour.',
+  song:{tempo:60,bpb:4,names:true,notes:'F#4 G4h R | Bb4 A4h R | Eb4 D4h R | C#4 D4h R'},
+  demo:[['hand',null],['say','A sharp is the key just to the right.'],['glow',[['F4','F'],['F#4','F♯']],null,1800],['say','A flat is the key just to the left.'],['glow',[['B4','B'],['Bb4','B♭']],null,1800],['say','Each black key, then its white neighbour.'],['play','F#4 G4h Bb4 A4h']]},
+ {id:'b13',title:'Quick pairs: eighth notes',sub:'Two notes in one count',lo:'C4',hi:'C5',hl:{C4:'1',D4:'2',E4:'3'},
+  steps:['Eighth notes last half a count each, so they come in quick pairs. Say "and" between counts: 1 and 2 and.','Keep each pair even, like walking quickly.'],
+  task:'Play the eighth-note pairs evenly.',
+  song:{tempo:60,bpb:4,fingers:true,notes:'@C4 C4e D4e E4h E4e D4e | C4h E4e E4e E4 | D4e D4e D4 C4h'},
+  demo:[['say','Two eighth notes fit in one count.'],['count','q q e e e e'],['hand','C4'],['play','@C4 C4e D4e E4h E4e D4e C4h']]},
+ {id:'b14',title:'The Mozart sigh',sub:'Short, short, long',lo:'C4',hi:'D5',hl:{D4:'1',E4:'2',F4:'3'},
+  steps:['Symphony No. 40 (1788) opens with a sighing figure: short, short, long.','Move your hand up one key so your thumb is on D. Fingers 3 and 2 play F and E.'],
+  task:'Play the sigh four times.',
+  song:{tempo:56,bpb:4,fingers:true,notes:'@D4 F4e E4e E4h R | F4e E4e E4h R | F4e E4e E4 F4e E4e E4 | F4e E4e E4h R'},
+  demo:[['say','Short, short, long.'],['count','e e h'],['hand','D4'],['say','Thumb moves up to D. Fingers 3 and 2 play F and E.'],['play','@D4 F4e E4e E4h F4e E4e E4h']]},
+ {id:'b15',title:'The Mozart phrase',sub:'The leap and the way down',lo:'C4',hi:'D5',hl:{F4:'F',E4:'E',C5:'C',B4:'B',A4:'A',G4:'G',D4:'D'},
+  steps:['After three sighs the melody leaps up to C, then steps back down to D.','For the leap, let your hand move up so your pinky lands on C. Then walk back down.'],
   task:'Play the first phrase of the theme.',
-  song:{tempo:66,bpb:4,pickup:1,notes:'@D4 F4e E4e | E4 F4e E4e E4 F4e E4e | E4 C5 R C5e B4e | A4 A4e G4e F4 F4e E4e | D4 D4h.'}}
+  song:{tempo:60,bpb:4,pickup:1,notes:'@D4 F4e E4e | E4 F4e E4e E4 F4e E4e | E4 C5 R C5e B4e | A4 A4e G4e F4 F4e E4e | D4 D4h.'},
+  demo:[['hand','D4'],['say','Three sighs, then a leap up to C.'],['play','@D4 F4e E4e E4 F4e E4e E4 F4e E4e E4 C5h'],['hand','G4'],['say','Then the tune steps back down.'],['play','@G4 C5e B4e A4 A4e G4e'],['hand','D4'],['play','@D4 F4 F4e E4e D4h']]}
 ];
 
 const LIB=[
- {id:'ode',title:'Ode to Joy',composer:'Ludwig van Beethoven',year:1824,level:1,tempo:84,bpb:4,key:'C major',info:'The full tune, including the middle part that dips below middle C.',notes:'@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4q. D4e D4h | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h | D4 D4 E4 C4 | D4 E4e F4e E4 C4 | D4 E4e F4e E4 D4 | C4 D4 G3h | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h'},
- {id:'twinkle',title:'Twinkle Variations theme',composer:'Wolfgang Amadeus Mozart',year:1781,level:1,tempo:84,bpb:4,key:'C major',info:'"Ah vous dirai-je, Maman", the tune Mozart varied twelve ways.',notes:LESSONS[6].song.notes},
+ {id:'ode',title:'Ode to Joy',composer:'Ludwig van Beethoven',year:1824,level:1,tempo:84,bpb:4,key:'C major',info:'The full tune, both lines and the middle part, all in C position.',notes:'@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4q. D4e D4h | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h | D4 D4 E4 C4 | D4 E4e F4e E4 C4 | D4 E4e F4e E4 D4 | C4 D4 C4h | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4q. C4e C4h'},
+ {id:'twinkle',title:'Twinkle Variations theme',composer:'Wolfgang Amadeus Mozart',year:1781,level:1,tempo:84,bpb:4,key:'C major',info:'"Ah vous dirai-je, Maman", the tune Mozart varied twelve ways.',notes:'@C4 C4 C4 G4 G4 | A4 A4 G4h | F4 F4 E4 E4 | D4 D4 C4h | G4 G4 F4 F4 | E4 E4 D4h | G4 G4 F4 F4 | E4 E4 D4h | C4 C4 G4 G4 | A4 A4 G4h | F4 F4 E4 E4 | D4 D4 C4h'},
  {id:'largo',title:'Going Home (Largo)',composer:'Antonín Dvořák',year:1893,level:1,tempo:60,bpb:4,key:'C major',info:'The slow melody from the "New World" Symphony, moved to C.',notes:'@C4 E4q. G4e G4h | E4q. D4e C4h | D4 E4 G4 E4 | D4w | E4q. G4e G4h | E4q. D4e C4h | D4 E4 D4 C4 | C4w'},
  {id:'brahms',title:'Lullaby',composer:'Johannes Brahms',year:1868,level:1,tempo:76,bpb:3,pickup:1,key:'C major',info:'Wiegenlied, gently in three: 1 2 3, 1 2 3.',notes:'@C4 E4e E4e | G4h E4e E4e | G4h E4e G4e | C5 B4q. A4e | A4 G4 D4e E4e | F4 D4 D4e E4e | F4h D4e F4e | B4e A4e G4 B4 | C5h.'},
  {id:'canon',title:'Canon in D, melody',composer:'Johann Pachelbel',year:1680,level:1,tempo:60,bpb:4,key:'C major',info:'The famous falling line, in slow half notes. About 1680.',notes:'E5h D5h | C5h B4h | A4h G4h | A4h B4h | C5h B4h | A4h G4h | F4h E4h | F4h G4h | E5w'},
@@ -363,14 +418,16 @@ const LIB=[
 ];
 const LVL=['','Beginner','Easy','Intermediate'];
 const byId=id=>LESSONS.find(l=>l.id===id)||LIB.find(s=>s.id===id);
-const PATH=[...LESSONS.map(l=>l.id),'moz40e','moz40'];
+const UNITS=[{n:'First notes',ids:['b1','b2','b3']},{n:'Five-finger position',ids:['b4','b5','b6','b7','b8']},{n:'Reading and reaching',ids:['b9','b10','b11','b12']},{n:'Toward Mozart',ids:['b13','b14','b15']},{n:'The goal',ids:['moz40e','moz40']}];
+const PATH=UNITS.flatMap(u=>u.ids);
 
 /* ---------- storage ---------- */
 const KEY='openkeys1';
 let S={stars:{},days:[],opt:{}};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const opt=Object.assign({names:false,fingers:true,click:true,staff:true,fall:true,vol:.7,sens:.75,mic:false},S.opt);
+const opt=Object.assign({names:false,fingers:true,click:true,staff:true,fall:true,vol:.7,sens:.75,mic:true},S.opt);
+if(!S.opt.v3){opt.mic=true;opt.v3=1}
 if(!S.opt.v2){if(opt.sens===.5)opt.sens=.75;opt.v2=1}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function streak(){
@@ -387,18 +444,18 @@ const nextPathId=()=>PATH.find(id=>!(S.stars[id]>0))||null;
 
 function renderHome(){
   const nx=nextPathId();
-  $('#path').innerHTML=PATH.map((id,i)=>{
-    const it=byId(id),st=S.stars[id]||0,isL=id[0]==='l'&&id.length<4;
+  $('#path').innerHTML=UNITS.map((u,ui)=>`<div class="unit"><h3><small>${ui<UNITS.length-1?'Unit '+(ui+1):'Finally'}</small>${u.n}</h3><div class="path">${u.ids.map(id=>{
+    const i=PATH.indexOf(id),it=byId(id),st=S.stars[id]||0,isL=!!it.steps;
     return `<button class="step${st?' done':''}${id===nx?' cur':''}${isL?'':' goalstep'}" data-id="${id}">
       <span class="dot">${i+1}</span><span><b>${it.title}</b><small>${isL?it.sub:it.key+', the goal piece'}</small></span>${starRow(st)}</button>`;
-  }).join('');
+  }).join('')}</div></div>`).join('');
   $('#lib').innerHTML=LIB.map(s=>`<button class="card" data-id="${s.id}">
     <span class="comp">${s.composer}</span><h3>${s.title}</h3><p>${s.info}</p>
     <span class="row"><span class="lvl l${s.level}">${LVL[s.level]}</span><span class="yr">${s.year}</span>${starRow(S.stars[s.id]||0)}</span></button>`).join('');
   const done=PATH.filter(id=>S.stars[id]>0).length;
   $('#gMeter').style.width=(done/PATH.length*100)+'%';
   $('#gLab').textContent=`${done} of ${PATH.length} steps`;
-  const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);
+  const tot=[...PATH,...LIB.map(x=>x.id)].filter((x,i,a)=>a.indexOf(x)===i).reduce((a,id)=>a+(S.stars[id]||0),0);
   $('#sStars').textContent=tot;
   $('#sStreak').textContent=streak();
   $('#sPieces').textContent=LIB.filter(s=>S.stars[s.id]>0).length;
@@ -450,12 +507,13 @@ function openLesson(l){
   shLesson=l;const i=LESSONS.indexOf(l);
   $('#shKick').textContent=`Lesson ${i+1} of ${LESSONS.length}`;
   $('#shTitle').textContent=l.title;
-  $('#shKb').innerHTML=kbSVG(toM(l.lo),toM(l.hi),hlFor(l.id),560,150);
   $('#shSteps').innerHTML=l.steps.map(s=>`<li>${s}</li>`).join('');
   $('#shTask').textContent=l.task;
-  $('#sheet').classList.add('on');$('#shGo').focus();
+  $('#shReplay').hidden=true;
+  $('#sheet').classList.add('on');audio();runDemo(l);
 }
-const closeSheet=()=>$('#sheet').classList.remove('on');
+const closeSheet=()=>{demoId++;$('#sheet').classList.remove('on')};
+$('#shReplay').onclick=()=>{$('#shReplay').hidden=true;audio();runDemo(shLesson)};
 $('#shClose').onclick=closeSheet;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('#shGo').onclick=()=>{closeSheet();openItem(shLesson.id,true)};
@@ -468,6 +526,118 @@ function openItem(id,direct){
 $('#path').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openItem(b.dataset.id)};
 $('#lib').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openItem(b.dataset.id)};
 $('#contBtn').onclick=()=>openItem(nextPathId()||'moz40');
+
+/* ---------- lesson demos: a drawn right hand plays on a keyboard ---------- */
+let demoId=0;
+const DW=44,DTOP=100,DKH=150,DBH=92;
+function demoSVG(lo,hi){
+  const whites=[];for(let m=lo;m<=hi;m++)if(!blk(m))whites.push(m);
+  const W=whites.length*DW,H=DTOP+DKH+4;
+  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated demonstration on a keyboard"><defs><linearGradient id="dIv" x1="0" y1="0" x2="0" y2="1"><stop offset=".7" stop-color="#fdfdfc"/><stop offset="1" stop-color="#e4e1dd"/></linearGradient><linearGradient id="dEb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3735"/><stop offset=".85" stop-color="#0b0b0b"/></linearGradient><linearGradient id="dSk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2a982"/><stop offset=".5" stop-color="#f1c4a2"/><stop offset="1" stop-color="#dca079"/></linearGradient></defs>`;
+  s+=`<g class="dpanel" font-family="Figtree,sans-serif"></g><rect x="0" y="${DTOP-7}" width="${W}" height="7" fill="#b3172f"/>`;
+  whites.forEach((m,i)=>{s+=`<rect class="dk" data-m="${m}" x="${i*DW+1}" y="${DTOP}" width="${DW-2}" height="${DKH}" rx="5" fill="url(#dIv)"/>`;if(m===60)s+=`<circle cx="${i*DW+DW/2}" cy="${DTOP+DKH-36}" r="3.5" fill="#b3172f"/>`});
+  whites.forEach((m,i)=>{const b=m+1;if(blk(b)&&b<=hi)s+=`<rect class="dk" data-m="${b}" x="${(i+1)*DW-DW*.3}" y="${DTOP}" width="${DW*.6}" height="${DBH}" rx="3" fill="url(#dEb)"/>`});
+  s+=`<g class="dlab" font-family="Figtree,sans-serif" font-weight="700" text-anchor="middle"></g>`;
+  // right hand seen from above: thumb on the left, fingers reaching down onto the keys
+  s+=`<g class="dhand" style="opacity:0">`;
+  const tip=[0,DTOP+98,DTOP+108,DTOP+114,DTOP+108,DTOP+96];
+  for(let f=1;f<=5;f++){
+    const x=(f-1)*DW+DW/2,y0=f===1?DTOP-30:DTOP-44,w=f===1?DW*.62:DW*.54;
+    s+=`<g class="df" data-f="${f}"><rect x="${x-w/2}" y="${y0}" width="${w}" height="${tip[f]-y0}" rx="${w/2}" fill="url(#dSk)" stroke="#b97a55" stroke-width="1.3"/><ellipse cx="${x}" cy="${tip[f]-w*.42}" rx="${w*.27}" ry="${w*.22}" fill="#f8dfcc"/><circle class="dnum" cx="${x}" cy="${tip[f]-w*.42-24}" r="11" fill="#2f6bff"/><text x="${x}" y="${tip[f]-w*.42-19.5}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif">${f}</text></g>`;
+  }
+  s+=`<path d="M${-DW*.2} -20 L${5*DW+DW*.15} -20 L${5*DW+DW*.05} ${DTOP-52} Q${4.2*DW} ${DTOP-30} ${2.4*DW} ${DTOP-34} Q${.6*DW} ${DTOP-36} ${-DW*.25} ${DTOP-58} Z" fill="url(#dSk)" stroke="#b97a55" stroke-width="1.3"/>`;
+  s+=`<path d="M${1.3*DW} ${DTOP-40} q${DW*.55} 6 ${DW*1.1} 0 M${2.4*DW} ${DTOP-42} q${DW*.5} 6 ${DW} 0" stroke="#c98d66" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".6"/></g></svg>`;
+  return {svg:s,whites,W};
+}
+async function runDemo(l){
+  const id=++demoId,box=$('#shKb'),cap=$('#shCap');
+  const D=demoSVG(toM(l.lo),toM(l.hi));box.innerHTML=D.svg;
+  const svg=box.querySelector('svg'),whites=D.whites,W=D.W;
+  const panel=svg.querySelector('.dpanel'),labG=svg.querySelector('.dlab'),hand=svg.querySelector('.dhand');
+  const alive=()=>id===demoId&&$('#sheet').classList.contains('on');
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const key=m=>svg.querySelector(`.dk[data-m="${m}"]`);
+  const kx=m=>{const i=whites.indexOf(m);if(i>=0)return i*DW+DW/2;const j=whites.indexOf(m-1);return (j+1)*DW};
+  const lit=(m,on)=>{const k=key(m);if(k)k.setAttribute('fill',on?(blk(m)?'#2f6bff':'#9dbbff'):(blk(m)?'url(#dEb)':'url(#dIv)'))};
+  const label=(m,t)=>{if(!t)return;const b=blk(m);labG.insertAdjacentHTML('beforeend',`<text x="${kx(m)}" y="${b?DTOP+DBH-10:DTOP+DKH-12}" font-size="${b?12:16}" fill="${b?'#fff':'#12306e'}">${t}</text>`)};
+  const say=t=>{cap.textContent=t};
+  const beatMs=600;let anchor=-1;
+  const showHand=a=>{if(a==null){hand.style.opacity=0;anchor=-1;return}anchor=toM(a);hand.style.transform=`translate(${whites.indexOf(anchor)*DW}px,0px)`;hand.style.opacity=1};
+  const finger=f=>hand.querySelector(`.df[data-f="${f}"]`);
+  panel.innerHTML='';showHand(null);cap.textContent='';
+  await wait(350);
+  for(const [t,a,b,c] of (l.demo||[])){
+    if(!alive())return;
+    if(t==='say'){say(a);await wait(Math.min(3000,1100+a.length*26))}
+    else if(t==='hand'){showHand(a);await wait(a==null?300:850)}
+    else if(t==='groups'){
+      showHand(null);
+      for(let r=0;r<2&&alive();r++){
+        for(const [pcs,word] of [[[1,3],'two'],[[6,8,10],'three']]){
+          const ks=[];for(let m=toM(l.lo);m<=toM(l.hi);m++)if(pcs.includes(m%12))ks.push(m);
+          ks.forEach(m=>lit(m,1));say(`A group of ${word}.`);await wait(900);ks.forEach(m=>lit(m,0));await wait(200);
+        }
+      }
+    }
+    else if(t==='glow'){
+      const list=a.map(x=>Array.isArray(x)?x:[x,b]);
+      list.forEach(([n,lb])=>{const m=toM(n);lit(m,1);label(m,lb)});
+      if(AC)list.forEach(([n],i)=>setTimeout(()=>tone(toM(n),.6,false),i*350));
+      await wait(c||1500);list.forEach(([n])=>lit(toM(n),0));labG.innerHTML='';await wait(250);
+    }
+    else if(t==='fingers'){
+      for(let f=1;f<=5&&alive();f++){const g=finger(f);g.style.transform='translate(0px,8px)';const m=whites[whites.indexOf(anchor)+f-1];lit(m,1);say(`Finger ${f}: ${['','thumb','index finger','middle finger','ring finger','pinky'][f]}.`);await wait(750);g.style.transform='';lit(m,0);await wait(150)}
+    }
+    else if(t==='play'){
+      const ns=parse(a).notes;const bm=b||beatMs;
+      for(const n of ns){
+        if(!alive())return;
+        const dur=n.dur*bm,f=anchor>=0?n.f:0,g=f?finger(f):null;
+        if(g){const dx=kx(n.m)-(whites.indexOf(anchor)*DW+(f-1)*DW+DW/2),dy=blk(n.m)?-26:0;g.style.transform=`translate(${dx}px,${dy+8}px)`}
+        lit(n.m,1);label(n.m,n.name);if(AC)tone(n.m,dur/1000*.9,false);
+        await wait(dur*.8);
+        lit(n.m,0);labG.innerHTML='';if(g)g.style.transform='';
+        await wait(dur*.2);
+      }
+      hand.querySelectorAll('.df').forEach(g=>g.style.transform='');
+      await wait(400);
+    }
+    else if(t==='count'){
+      showHand(null);
+      const toks=a.split(/\s+/),NAME={w:'whole',h:'half','h.':'dotted half',q:'quarter','q.':'dotted quarter',e:'eighth'};
+      const total=toks.reduce((s,k)=>s+DUR[k],0),x0=20,span=W-76,bw=span/total;
+      let s='',x=x0;
+      toks.forEach((k,i)=>{const w=DUR[k]*bw;s+=`<rect class="cb" data-i="${i}" x="${x+2}" y="18" width="${w-4}" height="26" rx="6" fill="none" stroke="#8fa9ff" stroke-width="2"/><text x="${x+w/2}" y="64" text-anchor="middle" font-size="${w>70?14:12}" fill="#cfc8c1">${w>46?NAME[k]:''}</text>`;x+=w});
+      s+=`<rect class="cur" x="${x0}" y="12" width="3" height="38" fill="#fff"/><text class="cnt" x="${W-18}" y="42" text-anchor="end" font-size="26" font-weight="700" fill="#fff"></text>`;
+      panel.innerHTML=s;
+      const cur=panel.querySelector('.cur'),cnt=panel.querySelector('.cnt'),t0=performance.now(),totMs=total*beatMs;
+      let bi=-1;const tick=()=>{const el=performance.now()-t0;if(el>totMs||!alive())return;cur.setAttribute('x',x0+el/beatMs*bw);const beat=Math.floor(el/beatMs);if(beat!==bi){bi=beat;cnt.textContent=String(beat%4+1);click(beat%4===0)}requestAnimationFrame(tick)};
+      requestAnimationFrame(tick);
+      let acc=0;for(let i=0;i<toks.length;i++){if(!alive())return;const r=panel.querySelector(`.cb[data-i="${i}"]`);r.setAttribute('fill','#2f6bff');if(AC)tone(72,DUR[toks[i]]*beatMs/1000*.9,false);await wait(DUR[toks[i]]*beatMs);acc+=DUR[toks[i]]}
+      await wait(500);panel.innerHTML='';
+    }
+    else if(t==='staff'){
+      showHand(null);
+      const Y=d=>66-(d-30)*4;let s='';
+      for(let d=30;d<=38;d+=2)s+=`<line x1="10" x2="${W-10}" y1="${Y(d)}" y2="${Y(d)}" stroke="#e9e4df" stroke-width="1.2"/>`;
+      s+=`<text x="12" y="${Y(32)}" font-size="34" fill="#fff" font-family="'Noto Music',serif">\u{1D11E}</text>`;
+      panel.innerHTML=s;
+      const ns=parse(a).notes,step=(W-90)/ns.length;
+      for(let i=0;i<ns.length;i++){
+        if(!alive())return;
+        const n=ns[i],x=70+i*step+step/2,y=Y(n.d);
+        let g=`<g>`;if(n.d<=28)g+=`<line x1="${x-14}" x2="${x+14}" y1="${Y(28)}" y2="${Y(28)}" stroke="#e9e4df" stroke-width="1.2"/>`;
+        g+=`<ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.8" transform="rotate(-20 ${x} ${y})" fill="#8fb0ff"/><text x="${x}" y="11" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${n.name}</text></g>`;
+        panel.insertAdjacentHTML('beforeend',g);
+        lit(n.m,1);label(n.m,n.name);if(AC)tone(n.m,.8,false);
+        say(n.m===60?'Middle C: on its own short line below the staff.':`${n.name} sits ${n.d%2===0?'on a line':'in a space'}.`);
+        await wait(1500);lit(n.m,0);labG.innerHTML='';await wait(150);
+      }
+      await wait(900);
+    }
+  }
+  if(alive()){showHand(null);say(l.task);$('#shReplay').hidden=false}
+}
 
 /* ---------- audio ---------- */
 let AC=null,master=null,lastToneAt=0;
@@ -513,8 +683,8 @@ function openPlayer(song){
   initMIDI();
 }
 function closePlayer(){P.open=false;if(MIC.on){micStop();opt.mic=true;saveOpt()}P.run=false;$('#player').classList.remove('on');$('#opts').classList.remove('on');document.body.style.overflow='';Object.keys(voices).forEach(release);renderHome()}
-const HINT={practice:['Practice','The music waits for you. Press each blue key when it reaches the keys.'],
-  play:['Play','Notes move at the tempo. Press each one as it lands. A count-in clicks first.'],
+const HINT={practice:['Practice','Play each blue key on your piano. The app listens and waits for you.'],
+  play:['Play','Play along on your piano as the notes land. A count-in clicks first.'],
   listen:['Listen','Sit back and hear how it goes. Watch which keys light up.']};
 function setMode(m){
   P.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
@@ -524,10 +694,13 @@ function reset(){
   P.notes.forEach(n=>n.st=0);P.idx=0;P.bad=0;P.hits=0;P.presses=0;P.done=false;P.run=false;
   const ci=Math.max(3,Math.round(P.song.bpb||4));
   P.t=P.mode==='practice'?-1.5:-ci;P.lastBeat=Math.floor(P.t)-1;
-  $('#stH').textContent=HINT[P.mode][0];$('#stP').textContent=HINT[P.mode][1];micUI();
+  $('#stH').textContent=HINT[P.mode][0];$('#stP').textContent=HINT[P.mode][1];$('#stGo').textContent=MIC.failed&&!MIC.on?'Continue with on-screen keys':'Start';micUI();
   $('#startOv').classList.add('on');$('#resOv').classList.remove('on');
 }
-function startRun(){audio();if(opt.mic&&!MIC.on)micStart();P.run=true;$('#startOv').classList.remove('on');$('#opts').classList.remove('on')}
+async function startRun(){audio();
+  if(opt.mic&&!MIC.on&&!MIC.failed){$('#stGo').textContent='Turning on the microphone...';await micStart();
+    if(!MIC.on){MIC.failed=true;$('#stGo').textContent='Continue with on-screen keys';return}}
+  $('#stGo').textContent='Start';P.run=true;$('#startOv').classList.remove('on');$('#opts').classList.remove('on')}
 
 function computeRange(){
   let lo,hi;
@@ -676,7 +849,7 @@ function finish(){
 const MIC={ex:{m:-1},onsetAt:-1e9,on:false,busy:false,stream:null,an:null,buf:null,ns:null,sr:48000,timer:0,noise:.003,cand:-1,cc:0,last:-1,lastAt:0,trough:1,peak:0,level:0,note:''};
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 function micMsg(t){const el=$('#micMsg');el.textContent=t||'';el.classList.toggle('on',!!t);$('#micBtn').classList.toggle('err',!!t)}
-function micUI(){$('#micBtn').classList.toggle('on',MIC.on);$('#micBtn').setAttribute('aria-pressed',MIC.on);$('#micPill').classList.toggle('on',MIC.on);$('#stMic').textContent=MIC.on?'Microphone is on':'Use my real piano';
+function micUI(){$('#micBtn').classList.toggle('on',MIC.on);$('#micBtn').setAttribute('aria-pressed',MIC.on);$('#micPill').classList.toggle('on',MIC.on);
   if(MIC.on&&P.song)$('#stP').textContent=P.mode==='play'?'Play on your piano as the notes land. The app is listening.':P.mode==='practice'?'Play on your piano. The app listens and moves on when it hears the right note.':HINT.listen[1];}
 async function micStart(){
   if(MIC.on||MIC.busy)return;MIC.busy=true;
@@ -689,11 +862,11 @@ async function micStart(){
     MIC.an=an;MIC.buf=new Float32Array(an.fftSize);MIC.sr=AC.sampleRate;MIC.ns=new Float32Array(Math.ceil(MIC.sr/85)+2);
     if(AC.state!=='running')await AC.resume().catch(()=>{});
     AC.onstatechange=()=>{if(MIC.on&&AC.state!=='running')AC.resume().catch(()=>{})};
-    MIC.on=true;MIC.last=-1;MIC.noise=.002;opt.mic=true;saveOpt();micMsg('');
+    MIC.on=true;MIC.failed=false;MIC.last=-1;MIC.noise=.002;opt.mic=true;saveOpt();micMsg('');
     clearInterval(MIC.timer);MIC.timer=setInterval(micTick,25);
   }catch(e){
     MIC.on=false;
-    micMsg(inFrame?'The microphone is blocked inside the Claude app. Open the Open Keys file in Safari or Chrome to use your real piano.':
+    micMsg(inFrame?'The microphone is blocked inside the Claude app. To play on your piano, open caiadas25.github.io/open-keys in Safari or Chrome.':
       (e&&e.name==='NotAllowedError')?'Microphone permission was refused. Allow it for this page in your browser settings, then tap the microphone again.':
       'This browser cannot use the microphone here. Try Safari or Chrome.');
     $('#startOv').classList.add('on');
@@ -790,7 +963,6 @@ function micTick(){
   if(go){MIC.prev=MIC.last;MIC.last=m;MIC.lastAt=now;MIC.trough=r.rms;MIC.peak=r.rms;MIC.ex.m=-1;MIC.ex.until=now+140;press(m,'mic')}
 }
 $('#micBtn').onclick=()=>{MIC.on?micStop():micStart()};
-$('#stMic').onclick=()=>{MIC.on?micStop():micStart()};
 
 /* ---------- drawing ---------- */
 function fit(c){
