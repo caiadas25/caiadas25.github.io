@@ -572,6 +572,7 @@ function press(m,src){
   audio();
   const k=KEYS[m];
   if(src==='mic'){if(k){k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),260)}}
+  else if(src==='midi'){if(k)k.classList.add('dn')}
   else{if(voices[m])release(m);voices[m]=tone(m,0,true);if(k)k.classList.add('dn')}
   const same=(a,b)=>a===b||(src==='mic'&&a%12===b%12&&Math.abs(a-b)===12);
   if(!P.run||P.done)return;
@@ -724,14 +725,29 @@ function micTick(){
   MIC.level=r.rms;
   const thr=Math.max(.0012+(1-opt.sens)*.004,MIC.noise*(1.6+(1-opt.sens)*3));
   let m=-1;
-  if(r.f>0&&r.clar>.74&&r.rms>thr){const x=69+12*Math.log2(r.f/440),mr=Math.round(x);if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96)m=mr}
+  const tg=P.run&&!P.done&&P.mode!=='listen'?target():null,ex=tg?tg.m:-1;
+  if(r.f>0&&r.rms>thr){
+    const x=69+12*Math.log2(r.f/440),mr=Math.round(x);
+    if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96){
+      // the note we expect, heard through one of its overtones or an octave off, counts as that note
+      if(ex>0&&[0,12,19,24,-12].includes(mr-ex)&&r.clar>.55)m=ex;
+      else if(r.clar>.74)m=mr;
+    }
+  }
   if(r.rms<MIC.noise)MIC.noise=MIC.noise*.7+r.rms*.3;else if(r.clar<.6)MIC.noise=Math.min(.03,MIC.noise+(r.rms-MIC.noise)*.002);
   MIC.noise=Math.max(.0005,MIC.noise);
   MIC.dbg=r;MIC.thr=thr;
   MIC.trough=Math.min(MIC.trough,r.rms);MIC.peak=Math.max(MIC.peak,r.rms);
   // onset: energy of the newest 12.5 ms against the 25 ms before it catches every key strike, even while a note rings
-  {const b=MIC.buf,n=b.length,k=Math.round(MIC.sr*.0125);let e1=0,e0=0;for(let i=n-k;i<n;i++)e1+=b[i]*b[i];for(let i=n-3*k;i<n-k;i++)e0+=b[i]*b[i];
-   const rn=Math.sqrt(e1/k),ro=Math.sqrt(e0/(2*k));const on=rn>thr&&rn>ro*(1.22+(1-opt.sens)*.25);if(on&&!MIC.onPrev&&now-MIC.lastAt>60)MIC.onsetAt=now;MIC.onPrev=on}
+  {const b=MIC.buf,n=b.length,e=[];let k=Math.round(MIC.sr*.00625);
+   // blocks a whole number of pitch periods long, so a steady note gives steady energy
+   if(r.f>0&&r.clar>.6){const per=MIC.sr/r.f;k=Math.round(per*Math.max(1,Math.ceil(MIC.sr*.006/per)))}
+   const nb=Math.min(6,Math.floor(n/k));
+   for(let q=nb;q>=1;q--){let a=0;for(let i=n-q*k;i<n-(q-1)*k;i++)a+=b[i]*b[i];e.push(Math.sqrt(a/k))}
+   let mx=0;for(const v of e)mx=Math.max(mx,v);MIC.lmax=Math.max(mx,(MIC.lmax||0)*.97);
+   let on=false,lo=e[0];const ratio=1.25+(1-opt.sens)*.2;
+   for(let q=1;q<nb;q++){if(q>=nb-4&&q>=1&&e[q]>thr&&e[q]>lo*ratio&&e[q]-lo>MIC.lmax*.18){on=true;break}lo=Math.min(lo,e[q])}
+   if(on&&!MIC.onPrev&&now-MIC.lastAt>60)MIC.onsetAt=now;MIC.onPrev=on}
   const sinceOn=now-MIC.onsetAt,fresh=sinceOn<200&&MIC.onsetAt>MIC.lastAt;
   if(m<0){MIC.cc=0;MIC.cand=-1;if(r.rms<thr*.7)MIC.last=-1;return}
   MIC.note=NM[m%12]+(Math.floor(m/12)-1);
@@ -741,7 +757,7 @@ function micTick(){
   if(sinceOn<40)return; // let the new strike fill the window before judging its pitch
   let go=false;
   const gap=now-MIC.lastAt;
-  if(m===MIC.last)go=gap>70&&(fresh||(MIC.trough<MIC.peak*.85&&r.rms>MIC.trough*1.3));
+  if(m===MIC.last)go=gap>70&&((fresh&&r.rms>MIC.trough*1.15)||(MIC.trough<MIC.peak*.5&&r.rms>MIC.trough*2));
   else if(MIC.last<0)go=true;
   else if(Math.abs(m-MIC.last)%12===0)go=gap>70&&(fresh||r.rms>MIC.trough*1.5);
   else go=gap>60&&(fresh||r.rms>MIC.trough*1.1||MIC.cc>=3);
