@@ -241,6 +241,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
     <div class="orow"><label for="oFall">Falling notes</label><input type="checkbox" id="oFall"></div>
     <div class="orow"><label for="oSens">Mic sensitivity</label><input type="range" id="oSens" min="0" max="1" step="0.05"></div>
     <div class="orow"><label for="oVol">App volume</label><input type="range" id="oVol" min="0" max="1" step="0.05"></div>
+    <p class="note" id="micDbg">Mic check: microphone is off.</p>
     <p class="note" id="midiNote">MIDI piano: plug it in, then reopen this panel.</p>
   </div>
   <div id="staffWrap"><canvas id="staff"></canvas></div>
@@ -579,7 +580,7 @@ function press(m,src){
   if(P.mode==='practice'){
     const n=P.notes[P.idx];if(!n)return;
     const ok=P.song.anyOctave?(m%12===n.m%12):same(m,n.m);
-    if(ok&&n.start-P.t<1.2){n.st=1;P.idx++;P.t=Math.max(P.t,n.start);flash(m,'ok');
+    if(ok){n.st=1;P.idx++;P.t=Math.max(P.t,n.start);flash(m,'ok');
       if(P.idx>=P.notes.length)setTimeout(finish,500);}
     else{P.bad++;flash(m,'bad')}
   }else{
@@ -682,9 +683,11 @@ async function micStart(){
     if(!AC)throw new Error('noaudio');
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomedia');
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    MIC.stream=st;const src=AC.createMediaStreamSource(st),an=AC.createAnalyser();an.fftSize=2048;src.connect(an);
+    MIC.stream=st;const src=AC.createMediaStreamSource(st),an=AC.createAnalyser();an.fftSize=2048;src.connect(an);const mute=AC.createGain();mute.gain.value=0;an.connect(mute);mute.connect(AC.destination);
     MIC.an=an;MIC.buf=new Float32Array(an.fftSize);MIC.sr=AC.sampleRate;MIC.ns=new Float32Array(Math.ceil(MIC.sr/85)+2);
-    MIC.on=true;MIC.last=-1;MIC.noise=.003;opt.mic=true;saveOpt();micMsg('');
+    if(AC.state!=='running')await AC.resume().catch(()=>{});
+    AC.onstatechange=()=>{if(MIC.on&&AC.state!=='running')AC.resume().catch(()=>{})};
+    MIC.on=true;MIC.last=-1;MIC.noise=.002;opt.mic=true;saveOpt();micMsg('');
     clearInterval(MIC.timer);MIC.timer=setInterval(micTick,25);
   }catch(e){
     MIC.on=false;
@@ -698,7 +701,7 @@ async function micStart(){
 function micStop(){clearInterval(MIC.timer);if(MIC.stream)MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;MIC.an=null;MIC.on=false;opt.mic=false;saveOpt();micUI()}
 function detect(b,sr){
   const n=b.length;let rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/n);
-  if(rms<.002)return {rms,f:0,clar:0};
+  if(rms<.0006)return {rms,f:0,clar:0};
   const minLag=Math.floor(sr/2200),maxLag=Math.min(Math.floor(sr/85),n>>1),W=n-maxLag,ns=MIC.ns;
   for(let tau=0;tau<=maxLag;tau++){let ac=0,m=0;for(let j=0;j<W;j++){const a=b[j],c=b[j+tau];ac+=a*c;m+=a*a+c*c}ns[tau]=m>0?2*ac/m:0}
   const peaks=[];let pos=false,bt=-1,bv=-1,gmax=0;
@@ -718,11 +721,12 @@ function micTick(){
   MIC.an.getFloatTimeDomainData(MIC.buf);
   const r=detect(MIC.buf,MIC.sr),now=performance.now();
   MIC.level=r.rms;
-  const thr=Math.max(.004,MIC.noise*(2+(1-opt.sens)*6));
+  const thr=Math.max(.0012+(1-opt.sens)*.004,MIC.noise*(1.6+(1-opt.sens)*3));
   let m=-1;
-  if(r.f>0&&r.clar>.85&&r.rms>thr){const x=69+12*Math.log2(r.f/440),mr=Math.round(x);if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96)m=mr}
-  if(r.rms<MIC.noise)MIC.noise=MIC.noise*.8+r.rms*.2;else if(m<0)MIC.noise=Math.min(.05,MIC.noise*.995+r.rms*.005);
-  MIC.noise=Math.max(.0015,MIC.noise);
+  if(r.f>0&&r.clar>.8&&r.rms>thr){const x=69+12*Math.log2(r.f/440),mr=Math.round(x);if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96)m=mr}
+  if(r.rms<MIC.noise)MIC.noise=MIC.noise*.7+r.rms*.3;else if(r.clar<.6)MIC.noise=Math.min(.03,MIC.noise+(r.rms-MIC.noise)*.002);
+  MIC.noise=Math.max(.0005,MIC.noise);
+  MIC.dbg=r;MIC.thr=thr;
   MIC.trough=Math.min(MIC.trough,r.rms);MIC.peak=Math.max(MIC.peak,r.rms);
   if(m<0){MIC.cc=0;MIC.cand=-1;if(r.rms<thr*.7)MIC.last=-1;return}
   MIC.note=NM[m%12]+(Math.floor(m/12)-1);
@@ -862,7 +866,7 @@ function frame(now){
   }
   const done=P.mode==='practice'?P.idx/P.notes.length:Math.max(0,Math.min(1,P.t/P.len));
   $('#pProg').style.width=(done*100)+'%';
-  if(MIC.on){$('#micLvl').style.width=Math.min(100,MIC.level*900)+'%';$('#micNote').textContent=MIC.cand>=0?MIC.note:'...'}
+  if(MIC.on){const d=MIC.dbg;if(d&&$('#opts').classList.contains('on'))$('#micDbg').textContent=`Mic check: level ${(d.rms*1000).toFixed(1)} (needs ${(MIC.thr*1000).toFixed(1)}), pitch ${d.f?d.f.toFixed(0)+' Hz':'none'}, clarity ${d.clar.toFixed(2)}, audio ${AC?AC.state:'off'}`;$('#micLvl').style.width=Math.min(100,Math.sqrt(MIC.level)*400)+'%';$('#micNote').textContent=MIC.cand>=0?MIC.note:'...'}
   drawStaff(tg);drawFall(tg);
   requestAnimationFrame(frame);
 }
