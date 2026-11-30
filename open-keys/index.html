@@ -370,7 +370,8 @@ const KEY='openkeys1';
 let S={stars:{},days:[],opt:{}};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const opt=Object.assign({names:false,fingers:true,click:true,staff:true,fall:true,vol:.7,sens:.5,mic:false},S.opt);
+const opt=Object.assign({names:false,fingers:true,click:true,staff:true,fall:true,vol:.7,sens:.75,mic:false},S.opt);
+if(!S.opt.v2){if(opt.sens===.5)opt.sens=.75;opt.v2=1}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function streak(){
   const set=new Set(S.days);let n=0;const d=new Date();
@@ -576,7 +577,7 @@ function press(m,src){
   if(!P.run||P.done)return;
   if(P.mode==='listen')return;
   P.presses++;
-  const win=.28*P.bpm/60;
+  const win=.42*P.bpm/60,tNow=P.t-(src==='mic'?.07*P.bpm/60:0);
   if(P.mode==='practice'){
     const n=P.notes[P.idx];if(!n)return;
     const ok=P.song.anyOctave?(m%12===n.m%12):same(m,n.m);
@@ -585,7 +586,7 @@ function press(m,src){
     else{P.bad++;flash(m,'bad')}
   }else{
     let best=null,bd=1e9;
-    for(const n of P.notes){if(n.st)continue;const dd=Math.abs(n.start-P.t);if(same(m,n.m)&&dd<=win&&dd<bd){bd=dd;best=n}}
+    for(const n of P.notes){if(n.st)continue;const dd=Math.abs(n.start-tNow);if(same(m,n.m)&&dd<=win&&dd<bd){bd=dd;best=n}}
     if(best){best.st=1;P.hits++;flash(m,'ok')}else{P.bad++;flash(m,'bad')}
   }
 }
@@ -671,7 +672,7 @@ function finish(){
 }
 
 /* ---------- microphone pitch detection ---------- */
-const MIC={on:false,busy:false,stream:null,an:null,buf:null,ns:null,sr:48000,timer:0,noise:.003,cand:-1,cc:0,last:-1,lastAt:0,trough:1,peak:0,level:0,note:''};
+const MIC={onsetAt:-1e9,on:false,busy:false,stream:null,an:null,buf:null,ns:null,sr:48000,timer:0,noise:.003,cand:-1,cc:0,last:-1,lastAt:0,trough:1,peak:0,level:0,note:''};
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 function micMsg(t){const el=$('#micMsg');el.textContent=t||'';el.classList.toggle('on',!!t);$('#micBtn').classList.toggle('err',!!t)}
 function micUI(){$('#micBtn').classList.toggle('on',MIC.on);$('#micBtn').setAttribute('aria-pressed',MIC.on);$('#micPill').classList.toggle('on',MIC.on);$('#stMic').textContent=MIC.on?'Microphone is on':'Use my real piano';
@@ -723,21 +724,27 @@ function micTick(){
   MIC.level=r.rms;
   const thr=Math.max(.0012+(1-opt.sens)*.004,MIC.noise*(1.6+(1-opt.sens)*3));
   let m=-1;
-  if(r.f>0&&r.clar>.8&&r.rms>thr){const x=69+12*Math.log2(r.f/440),mr=Math.round(x);if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96)m=mr}
+  if(r.f>0&&r.clar>.74&&r.rms>thr){const x=69+12*Math.log2(r.f/440),mr=Math.round(x);if(Math.abs(x-mr)<.4&&mr>=36&&mr<=96)m=mr}
   if(r.rms<MIC.noise)MIC.noise=MIC.noise*.7+r.rms*.3;else if(r.clar<.6)MIC.noise=Math.min(.03,MIC.noise+(r.rms-MIC.noise)*.002);
   MIC.noise=Math.max(.0005,MIC.noise);
   MIC.dbg=r;MIC.thr=thr;
   MIC.trough=Math.min(MIC.trough,r.rms);MIC.peak=Math.max(MIC.peak,r.rms);
+  // onset: energy of the newest 12.5 ms against the 25 ms before it catches every key strike, even while a note rings
+  {const b=MIC.buf,n=b.length,k=Math.round(MIC.sr*.0125);let e1=0,e0=0;for(let i=n-k;i<n;i++)e1+=b[i]*b[i];for(let i=n-3*k;i<n-k;i++)e0+=b[i]*b[i];
+   const rn=Math.sqrt(e1/k),ro=Math.sqrt(e0/(2*k));const on=rn>thr&&rn>ro*(1.22+(1-opt.sens)*.25);if(on&&!MIC.onPrev&&now-MIC.lastAt>60)MIC.onsetAt=now;MIC.onPrev=on}
+  const sinceOn=now-MIC.onsetAt,fresh=sinceOn<200&&MIC.onsetAt>MIC.lastAt;
   if(m<0){MIC.cc=0;MIC.cand=-1;if(r.rms<thr*.7)MIC.last=-1;return}
   MIC.note=NM[m%12]+(Math.floor(m/12)-1);
   if(m===MIC.cand)MIC.cc++;else{MIC.cand=m;MIC.cc=1}
   if(MIC.cc<2||now-lastToneAt<450)return;
   if(P.run&&P.mode==='listen')return;
+  if(sinceOn<40)return; // let the new strike fill the window before judging its pitch
   let go=false;
-  if(m===MIC.last)go=MIC.trough<MIC.peak*.8&&r.rms>MIC.trough*1.45&&now-MIC.lastAt>110;
+  const gap=now-MIC.lastAt;
+  if(m===MIC.last)go=gap>70&&(fresh||(MIC.trough<MIC.peak*.85&&r.rms>MIC.trough*1.3));
   else if(MIC.last<0)go=true;
-  else if(Math.abs(m-MIC.last)%12===0)go=r.rms>MIC.trough*1.5&&now-MIC.lastAt>90;
-  else go=(r.rms>MIC.trough*1.15||MIC.cc>=4)&&now-MIC.lastAt>90;
+  else if(Math.abs(m-MIC.last)%12===0)go=gap>70&&(fresh||r.rms>MIC.trough*1.5);
+  else go=gap>60&&(fresh||r.rms>MIC.trough*1.1||MIC.cc>=3);
   if(go){MIC.last=m;MIC.lastAt=now;MIC.trough=r.rms;MIC.peak=r.rms;press(m,'mic')}
 }
 $('#micBtn').onclick=()=>{MIC.on?micStop():micStart()};
@@ -852,7 +859,7 @@ function frame(now){
       if(P.mode==='listen'){
         while(P.idx<P.notes.length&&P.notes[P.idx].start<=P.t){const n=P.notes[P.idx],ms=n.dur*60/P.bpm;tone(n.m,ms*.92,false);n.st=1;const k=KEYS[n.m];if(k){k.classList.add('dn');setTimeout(()=>k.classList.remove('dn'),ms*900)}P.idx++}
       }else{
-        const win=.28*P.bpm/60;for(const n of P.notes)if(!n.st&&P.t-n.start>win)n.st=2;
+        const win=.5*P.bpm/60;for(const n of P.notes)if(!n.st&&P.t-n.start>win)n.st=2;
       }
       if(P.t>=P.len+1)finish();
     }
