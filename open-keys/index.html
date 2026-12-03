@@ -156,6 +156,7 @@ main{max-width:640px;margin:0 auto;padding:0 16px 110px}
 .lxbody{flex:1;overflow:auto;padding:14px max(16px,calc(50% - 320px)) 24px}
 .lxq{font-size:clamp(24px,5vw,30px);margin:8px 0 12px}
 .lxt{font-size:17px;margin:0}
+.heard{min-height:24px;margin:10px 0 0;text-align:center;font-weight:600;color:var(--mute)}
 .lxh{color:var(--mute);margin:0 0 12px}
 .lxh.small{font-size:14px;margin-top:12px}
 .kbw{background:var(--lac);border-radius:16px;padding:10px 10px 8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -165,12 +166,18 @@ main{max-width:640px;margin:0 auto;padding:0 16px 110px}
 .dk{cursor:pointer}
 .dhand,.dlab{pointer-events:none}
 .demo .dbox svg{display:block;width:100%;height:auto;max-height:40vh}
-.stfw{color:var(--ink);background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:12px;display:flex;justify-content:center}
-.stf{width:100%;max-width:520px;height:auto}
+.stfw{color:var(--ink);background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:12px;overflow-x:auto;scroll-behavior:smooth}
+.stf{display:block;height:clamp(112px,17vh,140px);width:auto;max-width:none;margin:0 auto}
+.opt.stopt .stf{height:auto;width:100%}
 .symw{display:flex;justify-content:center;color:var(--ink);margin:4px 0 8px}
 .sym{width:90px;height:110px}
 .opts{display:grid;gap:10px;margin-top:16px}
 .opts.two{grid-template-columns:1fr 1fr}
+.opts.sopts{grid-template-columns:1fr 1fr}
+.opt.stopt{padding:6px;color:var(--ink);min-height:0}
+.opt.stopt svg{display:block;width:100%;height:auto}
+.opt.stopt.ok{color:var(--blue2)}
+.opt.stopt.bad{color:var(--bad)}
 .opts.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .opt{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--line);transition:transform .08s}
 .opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
@@ -631,8 +638,17 @@ const TAP=(prompt,o)=>Object.assign({k:'tap',prompt,lo:'C4',hi:'E5'},o);
 const FIND=(L,o={})=>TAP(`Find ${L}`,Object.assign({pcs:[PC[L]],concept:'nm:'+L,ans:L+' (any '+L+' counts)'},o));
 const NAMEK=(n,o={})=>Object.assign({k:'name',m:toM(n),lo:'C4',hi:'E5',concept:'nm:'+n.replace(/\d/,'').replace('#','♯').replace(/^([A-G])b$/,'$1♭')},o);
 const MCQ=(q,options,answer,o={})=>Object.assign({k:'mcq',q,options,answer},o);
-const READ=n=>MCQ('What is this note?',[n[0],...shuffle(WHITE.filter(x=>x!==n[0])).slice(0,3)],n[0],{visual:{staff:n},concept:'rd:'+n,sound:toM(n)});
-const READP=n=>TAP('Play this note',{m:toM(n),staff:n,concept:'rd:'+n,lo:'C4',hi:'C5',ans:n[0]});
+const nmOf=n=>parse(n).notes[0].name;
+const READ=(n,o={})=>{const a=nmOf(n);return MCQ('What is this note?',o.choices||[a,...shuffle(WHITE.filter(x=>x!==a)).slice(0,3)],a,{visual:{staff:n,clef:o.clef},concept:'rd:'+(o.clef==='F'?'b':'')+n,sound:toM(n)})};
+const kbFor=(m,clef)=>clef==='F'?{lo:'C3',hi:'C4'}:m<60?{lo:'G3',hi:'G4'}:m>72?{lo:'C4',hi:'G5'}:{lo:'C4',hi:'C5'};
+const READP=(n,o={})=>{const m=toM(n);return TAP('Play this note',Object.assign({m,staff:n,clef:o.clef,concept:'rd:'+(o.clef==='F'?'b':'')+n,ans:nmOf(n)},kbFor(m,o.clef)))};
+const PICK=(q,list,ans,o={})=>MCQ(q,list,ans,Object.assign({optStaff:true},o));
+const PICKN=(n,pool)=>PICK(`Which one is ${nmOf(n)}?`,[n,...shuffle(pool.filter(x=>x!==n)).slice(0,3)],n,{concept:'rd:'+n});
+const DIR=(a,b)=>MCQ('Does the second note go up, down or stay the same?',['Up','Down','Same'],toM(b)>toM(a)?'Up':toM(b)<toM(a)?'Down':'Same',{visual:{staff:a+' '+b},keep:true,concept:'rd:dir'});
+const INTV=(a,b)=>{const d=Math.abs(wIdx(toM(b))-wIdx(toM(a)));return MCQ('Step, skip or same note?',['Step','Skip','Same'],d===0?'Same':d===1?'Step':'Skip',{visual:{staff:a+' '+b},keep:true,concept:'rd:int'})};
+const pair=(pool,gap)=>{let a,b;do{a=pick(pool);b=pick(pool)}while(gap!=null&&Math.abs(wIdx(toM(b))-wIdx(toM(a)))!==gap);return [a,b]};
+const TS=(title,text,staff,o={})=>Object.assign({k:'teach',title,text,visual:Object.assign({staff},o)});
+const CDE=['C4','D4','E4'],C2G=['C4','D4','E4','F4','G4'],LANDM=['C4','G4','C5','F5'],HIGH=['C5','D5','E5','F5','G5'],LOW=['A3','B3','C4','D4'],BASS=['C3','D3','E3','F3','G3'];
 const FING=(n,anchor='C4',left=false)=>{const k=wIdx(toM(n))-wIdx(toM(anchor)),f=left?5-k:k+1;
   return MCQ('Which finger plays the blue key?',['1','2','3','4','5'],String(f),{keep:true,visual:{hand:{anchor,left,hl:n}},concept:'fg:'+f})};
 const PLAY=(prompt,notes,o={})=>Object.assign({k:'play',prompt,notes},o);
@@ -662,6 +678,11 @@ const COURSE=[
     T('D and E','D sits between the two black keys. E is just to the right of them.',[['glow',[['C4','C'],['D4','D'],['E4','E']],null,2400]]),
     ...shuffle([FIND('D'),FIND('E'),FIND('D'),FIND('E'),FIND('C')]),
     NAMEK('D4',{choices:['C','D','E']}),NAMEK('E4',{choices:['C','D','E']}),FIND('D',{piano:true,prompt:'Play any D on your piano'})]},
+  {id:'r1',name:'C, D, E on paper',icon:'staff',gen:()=>[
+    TS('Notes on paper','Music is written on five lines called a staff. Middle C sits on its own short line below it. D hangs just under the bottom line, and E sits on the bottom line.','C4 D4 E4',{names:true}),
+    ...times(4,()=>READ(pick(CDE),{choices:['C','D','E']})),
+    DIR('C4','E4'),DIR('E4','D4'),
+    ...times(2,()=>READP(pick(CDE)))]},
   {id:'n4',name:'F and G',icon:'keys',gen:()=>[
     T('F and G','F is just left of the group of three black keys. G comes right after it.',[['glow',[['F4','F'],['G4','G']],null,2200]]),
     ...shuffle([FIND('F'),FIND('G'),FIND('F'),FIND('G'),FIND('E'),FIND('C')]),
@@ -674,7 +695,10 @@ const COURSE=[
   {id:'n6',name:'All seven letters',icon:'star',gen:()=>[
     T('The musical alphabet','Just seven letters, repeating: C D E F G A B, then C again.',[['glow',WHITE.map(L=>[L+'4',L]),null,2600]]),
     ...shuffle([...times(4,()=>NAMEK(pick(WHITE)+'4')),...times(4,()=>FIND(pick(WHITE)))]),
-    MCQ('What comes after G?',['A','H','F'],'A'),MCQ('What comes before C?',['B','D','A'],'B')]}
+    MCQ('What comes after G?',['A','H','F'],'A'),MCQ('What comes before C?',['B','D','A'],'B')]},
+  {id:'r2',name:'F and G on paper',icon:'staff',gen:()=>[
+    TS('F and G on paper','F sits in the first space. G sits on the second line: the line the treble clef curls around.','E4 F4 G4',{names:true}),
+    ...times(4,()=>READ(pick(C2G))),PICKN('G4',C2G),PICKN('F4',C2G),DIR('G4','D4'),READP(pick(['F4','G4'])),READP(pick(C2G))]}
  ]},
  {id:'u2',name:'Your right hand',desc:'Fingers get numbers and find their home. Time to use your piano.',color:'#b3172f',nodes:[
   {id:'n7',name:'Finger numbers',icon:'hand',gen:()=>[
@@ -691,6 +715,10 @@ const COURSE=[
     PLAY('Step up','@C4 C4 D4 E4',{hand:'C4'}),PLAY('Step down','@C4 E4 D4 C4',{hand:'C4'}),
     ECHO('@C4 C4 D4 E4',{show:true}),ECHO('@C4 E4 F4 G4',{show:true}),ECHO('@C4 G4 F4 E4',{show:true}),
     PLAY('Up and down','@C4 C4 D4 E4 F4 G4 F4 E4 D4 C4',{hand:'C4'})]},
+  {id:'r3',name:'Steps on paper',icon:'staff',gen:()=>[
+    TS('Steps on paper','A step on the piano is a step on the staff: from a line to the next space, or a space to the next line.','C4 D4 E4 F4 G4',{names:true}),
+    ...shuffle([...times(3,()=>INTV(...pair(C2G,1))),...times(2,()=>INTV(...pair(C2G,0)))]),
+    PLAY('Read and play','@C4 C4 D4 E4 F4 E4 D4 C4',{staff:true,names:false}),PLAY('Read and play','@C4 G4 F4 E4 F4 G4',{staff:true,names:false})]},
   SONG('s1','Hot Cross Buns','@C4 E4 D4 C4h | E4 D4 C4h | C4 C4 D4 D4 | E4 D4 C4h',{tempo:70,fingers:true,intro:'Three fingers, three notes. Take your time; the music waits for you.'}),
   {id:'n10',name:'Skips',icon:'hand',gen:()=>[
     T('Skips','Jumping over one key is a skip. C to E skips D.',[['hand','C4'],['play','@C4 C4 E4 G4 E4 C4h']]),
@@ -698,6 +726,10 @@ const COURSE=[
     PLAY('Skip up','@C4 C4 E4 G4',{hand:'C4'}),PLAY('Skip down','@C4 G4 E4 C4',{hand:'C4'}),
     MCQ('D to F is a...',['skip','step'],'skip',{visual:{kb:{lo:'C4',hi:'G4',hl:['D4','F4']}}}),
     ECHO('@C4 C4 E4 D4 F4',{show:true}),PLAY('Steps and skips','@C4 C4 D4 E4 C4 E4 G4',{hand:'C4'})]},
+  {id:'r4',name:'Skips on paper',icon:'staff',gen:()=>[
+    TS('Skips on paper','A skip jumps from a line to the next line, or a space to the next space. On the piano, one key is skipped.','C4 E4 G4 F4 D4',{names:true}),
+    ...shuffle([...times(3,()=>INTV(...pair(C2G,2))),...times(2,()=>INTV(...pair(C2G,1))),INTV(...pair(C2G,0))]),
+    PLAY('Read and play','@C4 C4 E4 G4 E4 C4',{staff:true,names:false}),PLAY('Read and play','@C4 E4 G4 F4 D4 C4',{staff:true,names:false})]},
   SONG('s2','Mary Had a Little Lamb','@C4 E4 D4 C4 D4 | E4 E4 E4h | D4 D4 D4h | E4 G4 G4h | E4 D4 C4 D4 | E4 E4 E4 E4 | D4 D4 E4 D4 | C4w',{tempo:72,fingers:true,intro:'Fingers 1, 2 and 3 do almost all of it. Your pinky plays G twice.'})
  ]},
  {id:'u3',name:'Feel the beat',desc:'Music has a pulse. Learn to count it and tap along.',color:'#c46a13',nodes:[
@@ -711,6 +743,11 @@ const COURSE=[
     MCQ('How many beats does a whole note last?',['4','2','3'],'4',{visual:{sym:'w'},concept:'sym:w'}),
     RHY('h h'),RHY('q q h'),RHY('h q q'),
     MCQ('Which lasts longest?',['whole note','half note','quarter note'],'whole note')]},
+  {id:'r5',name:'Note lengths on paper',icon:'staff',gen:()=>[
+    TS('Lengths on paper','The shape of a note tells you how long to hold it. Filled with a stem: 1 beat. Hollow with a stem: 2 beats. Hollow with no stem: 4 beats.','E4 G4h C5w',{names:false}),
+    ...shuffle(times(4,()=>{const [k,b]=pick([['',"1"],['h',"2"],['w',"4"],['q.',"1½"]]);return MCQ('How many beats does this note last?',['1','2','4','1½'],b,{keep:true,visual:{staff:pick(C2G)+k},concept:'sym:'+(k||'q')})})),
+    PICK('Which note lasts 4 beats?',['C4w','C4h','C4'],'C4w',{concept:'sym:w'}),
+    PICK('Which note lasts 2 beats?',['E4','E4h','E4w'],'E4h',{concept:'sym:h'})]},
   {id:'n13',name:'Rests',icon:'beat',gen:()=>[
     T('Rests are silent beats','A rest means: keep counting, but do not play.',[['count','q qr q qr']]),
     MCQ('What do you do on a rest?',['Count silently','Play softly','Skip ahead'],'Count silently',{visual:{sym:'qr'},concept:'sym:qr'}),
@@ -719,27 +756,42 @@ const COURSE=[
     T('Eighth notes','Two eighth notes fit in one beat. Count "1 and 2 and".',[['count','q q e e e e']]),
     MCQ('How many eighth notes fit in one beat?',['2','1','4'],'2',{visual:{sym:'e'},concept:'sym:e',keep:true}),
     RHY('q q e e q'),RHY('e e q e e q'),RHY('e e e e h')]},
+  {id:'r6',name:'Bars and time',icon:'staff',gen:()=>[
+    TS('Bars and time signatures','Bar lines split music into small groups called bars. The top number of the time signature says how many beats fit in each bar.','C4 D4 E4 F4 | G4h G4h',{time:'4/4'}),
+    MCQ('How many beats fit in each bar?',['4','3','2'],'4',{visual:{staff:'C4 E4 G4 E4 | C4w',time:'4/4'},keep:true,concept:'rd:time'}),
+    MCQ('How many beats fit in each bar?',['3','4','2'],'3',{visual:{staff:'C4 E4 G4 | C4h.',time:'3/4'},keep:true,concept:'rd:time'}),
+    MCQ('How many bars are shown?',['2','3','4'],'3',{visual:{staff:'C4h E4h | G4w | E4h C4h',time:'4/4'},keep:true}),
+    MCQ('What is this symbol?',['A rest: count, do not play','A note to hold','The end of the music'],'A rest: count, do not play',{visual:{staff:'C4 R E4 R',time:'4/4'}}),
+    RHY('q q h'),RHY('h q q')]},
   SONG('s3','Ode to Joy, line 1','@C4 E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4 D4 D4h',{tempo:72,fingers:true,composer:'Beethoven, 1824',intro:'Beethoven wrote this for his Ninth Symphony. It only moves in steps.'})
  ]},
- {id:'u4',name:'Read the notes',desc:'Match notes on paper to keys on the piano.',color:'#5b3fa0',nodes:[
-  {id:'n15',name:'The staff',icon:'staff',gen:()=>[
-    T('Five lines','Music is written on a staff of five lines. Higher on the staff means higher on the piano.',[['staff','C4 E4 G4']]),
-    MCQ('How many lines does a staff have?',['5','4','6'],'5',{visual:{staff:''},keep:true}),
-    MCQ('Which note is higher?',['the second','the first'],'the second',{visual:{staff:'D4 A4'},keep:true}),
-    ...shuffle(['C4','E4','G4'].map(READ)),
-    MCQ('Which note is higher?',['the first','the second'],'the first',{visual:{staff:'G4 E4'},keep:true})]},
-  {id:'n16',name:'Middle C to G',icon:'staff',gen:()=>[
-    T('Middle C on paper','Middle C sits on its own short line just below the staff. Each line or space up is the next letter.',[['staff','C4 D4 E4 F4 G4']]),
-    ...times(5,()=>READ(pick(C_POS))),...times(3,()=>READP(pick(C_POS)))]},
+ {id:'u4',name:'Read music fluently',desc:'Landmarks, notes above and below the staff, and reading rhythm and pitch together.',color:'#5b3fa0',nodes:[
   {id:'n17',name:'Lines and spaces',icon:'staff',gen:()=>[
     T('Lines and spaces','Notes sit on a line or in a space. Lines from the bottom: E G B D F. Spaces: F A C E.',[['staff','E4 G4 B4 F4 A4 C5']]),
     MCQ('Is this note on a line or in a space?',['line','space'],'line',{visual:{staff:'E4'},keep:true}),
     MCQ('Is this note on a line or in a space?',['line','space'],'space',{visual:{staff:'A4'},keep:true}),
     ...times(5,()=>READ(pick(['A4','B4','C5','F4','G4','E4']))),READP(pick(['A4','B4']))]},
+  {id:'r7',name:'Landmark notes',icon:'staff',gen:()=>[
+    TS('Landmark notes','Some notes are easy to spot: middle C below the staff, G on the clef\'s curl, C in the third space and F on the top line. Read other notes by counting up or down from the nearest landmark.','C4 G4 C5 F5',{names:true}),
+    ...times(3,()=>READ(pick(['C4','G4','C5']))),
+    ...times(3,()=>READ(pick(['A4','B4','D5','E5']))),
+    PICKN('C5',['A4','B4','C5','D5']),READP('C5')]},
   {id:'n18',name:'Read a tune',icon:'staff',gen:()=>[
     T('Reading as you play','Now the names are gone. Read each note, find its key, play it.',[['staff','E4 D4 C4']]),
     PLAY('Read and play','@C4 E4 D4 C4h',{staff:true,names:false}),PLAY('Read and play','@C4 C4 E4 G4 E4 C4h',{staff:true,names:false}),
     PLAY('Read and play','@C4 G4 F4 E4 D4 C4h',{staff:true,names:false}),PLAY('Read and play','@C4 E4 D4 C4 D4 E4 E4 E4h',{staff:true,names:false})]},
+  {id:'r8',name:'Higher up: D to G',icon:'staff',gen:()=>[
+    TS('Above the third space','From C in the third space, keep counting up: D on the fourth line, E in the top space, F on the top line, G sitting on top of the staff.','C5 D5 E5 F5 G5',{names:true}),
+    ...times(5,()=>READ(pick(HIGH))),PICKN('F5',HIGH),READP(pick(['D5','E5'])),READP(pick(['F5','G5']))]},
+  {id:'r9',name:'Below middle C',icon:'staff',gen:()=>[
+    TS('Below the staff','Notes lower than middle C get more short lines. B hangs just under middle C\'s line, and A sits on the next short line down.','A3 B3 C4 D4',{names:true}),
+    ...times(5,()=>READ(pick(LOW))),DIR('B3','D4'),READP('B3'),READP('A3')]},
+  {id:'r10',name:'Read with rhythm',icon:'staff',gen:()=>[
+    TS('Read the whole picture','Now read where each note sits and how long it lasts, both at once. Hold the hollow notes while you count.','C4 D4 E4h | E4 D4 C4h',{time:'4/4'}),
+    MCQ('Which note is held the longest?',['the second','the first','the third'],'the second',{visual:{staff:'C4 E4w G4'},keep:true,concept:'sym:w'}),
+    PLAY('Read and play','@C4 C4 D4 E4h E4 D4 C4h',{staff:true,names:false}),
+    PLAY('Read and play','@C4 E4h G4h F4 E4 D4h',{staff:true,names:false}),
+    PLAY('Read and play','@C4 G4 G4 A4 A4 G4h',{staff:true,names:false})]},
   SONG('s4','Twinkle, first half','@C4 C4 C4 G4 G4 | A4:5 A4:5 G4h | F4 F4 E4 E4 | D4 D4 C4h',{tempo:72,fingers:true,composer:'Mozart variations, 1781',intro:'When the tune reaches A, stretch your pinky one key past G.'})
  ]},
  {id:'u5',name:'Train your ear',desc:'Listen closely. Hearing music is half of playing it.',color:'#0f6e8c',nodes:[
@@ -765,6 +817,10 @@ const COURSE=[
     TAP('Find B♭',{m:70,concept:'nm:B♭',ans:'B♭'}),TAP('Find E♭',{m:63,concept:'nm:E♭',ans:'E♭'}),TAP('Find A♭',{m:68,concept:'nm:A♭',ans:'A♭'}),
     MCQ('C♯ and D♭ are...',['the same key','different keys'],'the same key',{visual:{kb:{lo:'C4',hi:'E4',hl:['C#4']}},keep:true}),
     NAMEK('Bb4',{choices:['B♭','E♭','A♭'],answer:'B♭'})]},
+  {id:'r11',name:'Sharps and flats on paper',icon:'staff',gen:()=>[
+    TS('Sharps and flats on paper','A ♯ or ♭ in front of a note changes it to the black key next door: ♯ one to the right, ♭ one to the left.','F#4 G4 Bb4 A4',{names:true}),
+    READ('F#4',{choices:['F♯','F','G♯','B♭']}),READ('Bb4',{choices:['B♭','B','E♭','A♭']}),READ('C#4',{choices:['C♯','C','D','F♯']}),READ('Eb4',{choices:['E♭','E','B♭','D']}),
+    READP('F#4'),READP('Bb4')]},
   {id:'n24',name:'Half steps',icon:'keys',gen:()=>[
     T('Half steps','From any key to its very next neighbour, black or white, is a half step. E to F and B to C have no black key between them.',[['glow',[['E4','E'],['F4','F']],null,1800],['glow',[['B4','B'],['C5','C']],null,1800]]),
     MCQ('E to F is a...',['half step','whole step'],'half step',{visual:{kb:{lo:'C4',hi:'G4',hl:['E4','F4']}},keep:true}),
@@ -777,6 +833,12 @@ const COURSE=[
     T('Changing position','Your hand can move. Shift up one key so your thumb sits on D.',[['hand','C4'],['hand','D4'],['play','@D4 D4 E4 F4 G4 A4h']],{hi:'D5'}),
     ...times(3,()=>FING(pick(['D4','E4','F4','G4','A4']),'D4')),
     PLAY('D position','@D4 D4 E4 F4 G4 A4',{hand:'D4'}),PLAY('The sigh','@D4 F4e E4e E4h',{hand:'D4'}),PLAY('Down to D','@D4 G4 F4 E4 D4',{hand:'D4'})]},
+  {id:'r12',name:'Read the Mozart',icon:'staff',gen:()=>[
+    TS('The theme on paper','Here is how the Mozart theme looks. Spot the pattern: two quick notes, then a longer one, three times over.','F4e E4e E4 F4e E4e E4 F4e E4e E4 C5h',{}),
+    MCQ('What is the first note?',['F','E','G','D'],'F',{visual:{staff:'F4e E4e E4'},concept:'rd:F4'}),
+    MCQ('The quick notes have a flag. How long is each?',['Half a beat','1 beat','2 beats'],'Half a beat',{visual:{staff:'F4e E4e E4'},keep:true,concept:'sym:e'}),
+    DIR('E4','C5'),READ('C5'),
+    PLAY('Read and play','@D4 F4e E4e E4h F4e E4e E4h',{staff:true,names:false,hand:'D4'})]},
   SONG('s7','The Mozart phrase','@D4 F4e E4e | E4 F4e E4e E4 F4e E4e | E4 C5 R C5e B4e | A4 A4e G4e F4 F4e E4e | D4 D4h.',{tempo:60,pickup:1,composer:'Mozart, Symphony No. 40',intro:'Three sighs, a leap up to C, then step back down.'}),
   SONG('s8','Symphony No. 40, full theme',LIB.find(x=>x.id==='moz40e').notes,{tempo:70,pickup:1,composer:'Mozart, 1788',intro:'The whole opening theme, in an easy key.'})
  ]},
@@ -784,11 +846,20 @@ const COURSE=[
   {id:'n26',name:'Left hand numbers',icon:'hand',gen:()=>[
     T('Same numbers, mirrored','Thumbs are always 1 and pinkies 5. On your left hand the thumb is on the right side.',[['hand','C3'],['fingers']],{lo:'C3',hi:'C4',left:true}),
     ...times(5,()=>FING(pick(['C3','D3','E3','F3','G3']),'C3',true))]},
+  {id:'r13',name:'The bass clef',icon:'staff',gen:()=>[
+    TS('The bass clef','Low notes for the left hand use the bass clef. Its two dots sit either side of the F line. Middle C is on a short line above this staff.','C3 F3 C4',{clef:'F',names:true}),
+    MCQ('The two dots of the bass clef surround which note?',['F','G','C'],'F',{visual:{staff:'F3',clef:'F'}}),
+    ...times(5,()=>READ(pick(BASS),{clef:'F'})),READ('C4',{clef:'F'})]},
   {id:'n27',name:'Left C position',icon:'hand',gen:()=>[
     T('Left hand C position','Left pinky on the C below middle C, then one finger per key up to G under your thumb.',[['hand','C3'],['play','@C3L C3 D3 E3 F3 G3h']],{lo:'C3',hi:'C4',left:true}),
     PLAY('Pinky on C','@C3L C3',{hand:'C3',left:true}),PLAY('Thumb on G','@C3L G3',{hand:'C3',left:true}),
     PLAY('Walk up','@C3L C3 D3 E3 F3 G3',{hand:'C3',left:true}),PLAY('Walk down','@C3L G3 F3 E3 D3 C3',{hand:'C3',left:true}),
     ECHO('@C3L C3 E3 G3',{show:true,left:true})]},
+  {id:'r14',name:'Read in bass clef',icon:'staff',gen:()=>[
+    TS('Left hand, from the page','Read the bass staff and play with your left hand in C position: pinky on C.','C3 D3 E3 F3 G3',{clef:'F',names:true}),
+    ...times(3,()=>READP(pick(BASS),{clef:'F'})),
+    PLAY('Read and play','@C3L C3 D3 E3 D3 C3h',{staff:true,names:false,clef:'F',hand:'C3',left:true}),
+    PLAY('Read and play','@C3L G3 F3 E3 D3 C3h',{staff:true,names:false,clef:'F',hand:'C3',left:true})]},
   SONG('s9','Hot Cross Buns, left hand','@C3L E3 D3 C3h | E3 D3 C3h | C3 C3 D3 D3 | E3 D3 C3h',{tempo:70,fingers:true,intro:'The same song, low down, with your left hand: fingers 3, 4 and 5.'})
  ]}
 ];
@@ -803,7 +874,10 @@ const DRILLS=[
  {id:'names',name:'Note names',desc:'Find and name the white keys.',icon:'keys',after:'n6',one:()=>R()<.5?NAMEK(wpick(WHITE,L=>'nm:'+L)+'4'):FIND(wpick(WHITE,L=>'nm:'+L))},
  {id:'fingers',name:'Finger numbers',desc:'Which finger plays which key in C position.',icon:'hand',after:'n7',one:()=>FING(pick(C_POS))},
  {id:'rhythm',name:'Rhythm',desc:'Tap patterns of long and short notes.',icon:'beat',after:'n12',one:()=>RHY(pick(['q q h','h q q','q q q q','h h','q qr q q','e e q q q','q e e h']))},
- {id:'read',name:'Read notes',desc:'Notes on the staff, from middle C up.',icon:'staff',after:'n16',one:()=>{const n=wpick(['C4','D4','E4','F4','G4','A4','B4','C5'],x=>'rd:'+x);return R()<.7?READ(n):READP(n)}},
+ {id:'read',name:'Read notes',desc:'Notes on the treble staff. The range grows as you learn.',icon:'staff',after:'r2',one:()=>{
+   const pool=[...C2G,...(nodeDone('n17')?['A4','B4','C5']:[]),...(nodeDone('r8')?['D5','E5','F5','G5']:[]),...(nodeDone('r9')?['A3','B3']:[])];
+   const n=wpick(pool,x=>'rd:'+x),r=R();return r<.55?READ(n):r<.75?PICKN(n,pool):r<.9?READP(n):INTV(...pair(pool.slice(0,5)))}},
+ {id:'bass',name:'Bass clef',desc:'Read low notes for the left hand.',icon:'staff',after:'r13',one:()=>{const n=wpick(BASS,x=>'rd:b'+x);return R()<.75?READ(n,{clef:'F'}):READP(n,{clef:'F'})}},
  {id:'ear',name:'Ear training',desc:'Higher or lower, same or different.',icon:'ear',after:'n19',one:()=>R()<.6?HLR(2,9):sdPair(C_POS)},
  {id:'black',name:'Black keys',desc:'Find sharps and flats.',icon:'keys',after:'n23',one:()=>{const [n,m]=pick([['F♯',66],['C♯',61],['G♯',68],['B♭',70],['E♭',63],['A♭',68],['D♭',61]]);return TAP('Find '+n,{m,concept:'nm:'+n,ans:n})}}
 ];
@@ -811,7 +885,7 @@ const drillOpen=d=>nodeDone(d.after)>0;
 function drillItems(d,n=10){return times(n,()=>d.one())}
 function reviewItems(n=10){
   const open=DRILLS.filter(drillOpen);if(!open.length)return null;
-  return times(n,()=>wpick(open,d=>({names:'nm:',read:'rd:',ear:'ear:hl',rhythm:'rh',fingers:'fg:3',black:'nm:F♯'})[d.id]+(d.id==='names'?pick(WHITE):d.id==='read'?pick(C_POS):'')).one());
+  return times(n,()=>wpick(open,d=>({names:'nm:',read:'rd:',bass:'rd:bC3',ear:'ear:hl',rhythm:'rh',fingers:'fg:3',black:'nm:F♯'})[d.id]+(d.id==='names'?pick(WHITE):d.id==='read'?pick(C_POS):'')).one());
 }
 
 /* ---------- player state ---------- */
@@ -1040,14 +1114,14 @@ const HW={};
 function noteScore(b,m,sr){
   const n=b.length;let w=HW[n];
   if(!w){w=HW[n]=new Float32Array(n);for(let i=0;i<n;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1))}
-  const f=440*2**((m-69)/12),W=[1,1,.8,.6,.5];let t=0,lo=0;
+  const f=440*2**((m-69)/12),W=[1,1,.8,.6,.5];let t=0,lo=0,f1=0;
   for(let h=1;h<=5;h++){
     const fh=f*h;if(fh>sr/2-200)break;
     const c=2*Math.cos(2*Math.PI*fh/sr);let s1=0,s2=0;
     for(let i=0;i<n;i++){const s0=b[i]*w[i]+c*s1-s2;s2=s1;s1=s0}
-    const a=Math.sqrt(Math.max(0,s1*s1+s2*s2-c*s1*s2))/(n/4);t+=W[h-1]*a;if(h<=2)lo+=a;
+    const a=Math.sqrt(Math.max(0,s1*s1+s2*s2-c*s1*s2))/(n/4);t+=W[h-1]*a;if(h<=2)lo+=a;if(h===1)f1=a;
   }
-  return {t,lo};
+  return {t,lo,f1};
 }
 function expectedNote(){if(LX.active)return LX.accept?LX.expect:-1;const tg=P.run&&!P.done&&P.mode!=='listen'?target():null;return tg?tg.m:-1}
 function micTick(){
@@ -1086,10 +1160,11 @@ function micTick(){
   // listen for the expected note itself: its tone and overtones rising, even under a louder neighbour still ringing
   if(ex>0&&now-lastToneAt>450&&now>(MIC.ex.until||0)){
     const E=noteScore(full,ex,MIC.sr),L=noteScore(full,ex-1,MIC.sr),H=noteScore(full,ex+1,MIC.sr),X=MIC.ex;
-    if(X.m!==ex)Object.assign(X,{m:ex,e:E.t,e12:E.lo,l:L.t,h:H.t});
-    X.e=Math.min(X.e,E.t);X.e12=Math.min(X.e12,E.lo);X.l=Math.min(X.l,L.t);X.h=Math.min(X.h,H.t);
-    const rise=E.t-X.e,rise12=E.lo-X.e12,nbr=Math.max(L.t-X.l,H.t-X.h,0);
-    if(E.lo>thr*.8&&E.t>X.e*1.8&&rise12>rise*.35&&rise>1.6*nbr&&now-MIC.lastAt>90){
+    if(X.m!==ex)Object.assign(X,{m:ex,e:E.t,e12:E.lo,e1:E.f1,l:L.t,h:H.t});
+    X.e=Math.min(X.e,E.t);X.e12=Math.min(X.e12,E.lo);X.e1=Math.min(X.e1,E.f1);X.l=Math.min(X.l,L.t);X.h=Math.min(X.h,H.t);
+    const rise=E.t-X.e,rise12=E.lo-X.e12,rise1=E.f1-X.e1,nbr=Math.max(L.t-X.l,H.t-X.h,0);
+    // the note's own pitch must sound too, so an overtone of a lower note is not mistaken for it
+    if(E.lo>thr*.8&&E.t>X.e*1.8&&rise12>rise*.35&&rise1>rise12*.1&&rise>1.6*nbr&&now-MIC.lastAt>90){
       MIC.prev=MIC.last;MIC.last=ex;MIC.lastAt=now;MIC.trough=r.rms;MIC.peak=r.rms;MIC.cand=ex;MIC.cc=2;MIC.note=NM[ex%12]+(Math.floor(ex/12)-1);
       X.m=-1;X.until=now+140;press(ex,'mic');return;
     }
@@ -1108,6 +1183,8 @@ function micTick(){
   else if(Math.abs(m-MIC.last)%12===0)go=gap>70&&(fresh||r.rms>MIC.trough*1.5);
   else if(m===MIC.prev)go=fresh&&gap>60&&r.rms>MIC.trough*1.3; // a note that was ringing before the last one is only new if struck again
   else go=gap>60&&(fresh||r.rms>MIC.trough*1.1||MIC.cc>=3);
+  // a clear, strong note is almost certainly the piano; quieter sounds (voices, taps) only ever count when they match
+  MIC.conf=r.rms>thr*2.5&&r.clar>.88;
   if(go){MIC.prev=MIC.last;MIC.last=m;MIC.lastAt=now;MIC.trough=r.rms;MIC.peak=r.rms;MIC.ex.m=-1;MIC.ex.until=now+140;press(m,'mic')}
 }
 $('#micBtn').onclick=()=>{MIC.on?micStop():micStart()};
@@ -1283,22 +1360,38 @@ function kbw(el,o){
   return api;
 }
 const sn=s=>s?parse(s).notes:[];
+// staff items: notes, rests and bar lines, in order
+function sitems(str){const out=[];if(!str)return out;for(const tok of str.trim().split(/\s+/)){if(tok==='|'){out.push({bar:true});continue}if(tok[0]==='@')continue;const x=/^R(w|h\.|h|q\.|q|e)?$/.exec(tok);if(x){out.push({rest:true,dur:DUR[x[1]||'q']});continue}const n=parse(tok).notes[0];if(n)out.push(n)}return out}
 function staffSVG(ns,o={}){
-  const n=ns.length,W=Math.max(300,90+n*58),H=130,Y=d=>84-(d-30)*5;
-  let s=`<svg viewBox="0 0 ${W} ${H}" class="stf" role="img" aria-label="Music staff${n?' with '+n+' note'+(n>1?'s':''):''}">`;
-  for(let d=30;d<=38;d+=2)s+=`<line x1="4" x2="${W-4}" y1="${Y(d)}" y2="${Y(d)}" stroke="currentColor" stroke-width="1.3" opacity=".8"/>`;
-  s+=`<text x="8" y="${Y(32)}" font-size="40" fill="currentColor" font-family="'Noto Music',serif">\u{1D11E}</text>`;
-  ns.forEach((nt,i)=>{
-    const x=n===1?W/2+20:90+i*((W-120)/Math.max(1,n-1)),y=Y(nt.d);
-    const col=o.cur===i?'var(--blue)':(o.done!=null&&i<o.done)?'var(--mute)':'currentColor';
-    for(let ld=28;ld>=nt.d;ld-=2)s+=`<line x1="${x-13}" x2="${x+13}" y1="${Y(ld)}" y2="${Y(ld)}" stroke="currentColor" stroke-width="1.3"/>`;
-    for(let ld=40;ld<=nt.d;ld+=2)s+=`<line x1="${x-13}" x2="${x+13}" y1="${Y(ld)}" y2="${Y(ld)}" stroke="currentColor" stroke-width="1.3"/>`;
-    if(nt.acc)s+=`<text x="${x-21}" y="${y+6}" font-size="20" fill="${col}" text-anchor="middle" font-family="'Noto Music',serif">${nt.acc==='#'?'♯':'♭'}</text>`;
-    const hollow=nt.dur>=2,up=nt.d<34;
-    s+=`<ellipse cx="${x}" cy="${y}" rx="7.6" ry="5.4" transform="rotate(-20 ${x} ${y})" fill="${hollow?'none':col}" stroke="${col}" stroke-width="${hollow?2.4:0}"/>`;
-    if(nt.dur<4)s+=`<line x1="${up?x+7:x-7}" x2="${up?x+7:x-7}" y1="${y}" y2="${up?y-34:y+34}" stroke="${col}" stroke-width="1.6"/>`;
-    if(o.names)s+=`<text x="${x}" y="${H-3}" text-anchor="middle" font-size="14" font-weight="700" fill="${col}">${nt.name}</text>`;
+  const F=o.clef==='F',base=F?18:30,evs=ns.filter(x=>!x.bar),n=evs.length,lead=o.time?118:88,H=136,Y=d=>86-(d-base)*5;
+  const W=Math.max(o.small?200:300,lead+40+n*48),step=n>1?(W-lead-36)/(n-1):0,X=i=>n===1?Math.max(lead+30,W/2+16):lead+8+i*step;
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="stf" role="img" aria-label="${F?'Bass':'Treble'} staff${n?' with '+n+' note'+(n>1?'s':''):''}">`;
+  const ln=(x1,x2,y,w=1.3)=>`<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="${w}"/>`;
+  for(let d=base;d<=base+8;d+=2)s+=ln(4,W-4,Y(d));
+  if(F){const y=Y(base+6),x=16;s+=`<circle cx="${x+3}" cy="${y}" r="4.6" fill="currentColor"/><path d="M${x} ${y} C${x} ${y-14} ${x+26} ${y-16} ${x+26} ${y+2} C${x+26} ${y+20} ${x+10} ${y+30} ${x-2} ${y+36}" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><circle cx="${x+34}" cy="${y-5}" r="2.6" fill="currentColor"/><circle cx="${x+34}" cy="${y+5}" r="2.6" fill="currentColor"/>`}
+  else s+=`<text x="8" y="${Y(base+2)}" font-size="40" fill="currentColor" font-family="'Noto Music',serif">\u{1D11E}</text>`;
+  if(o.time){const [a,b]=o.time.split('/');s+=`<g font-family="Fraunces,Georgia,serif" font-weight="700" font-size="27" text-anchor="middle" fill="currentColor"><text x="80" y="${Y(base+6)+9}">${a}</text><text x="80" y="${Y(base+2)+9}">${b}</text></g>`}
+  let ei=0;
+  ns.forEach(it=>{
+    if(it.bar){const x=(X(ei-1)+X(ei))/2;s+=`<line x1="${x}" x2="${x}" y1="${Y(base+8)}" y2="${Y(base)}" stroke="currentColor" stroke-width="1.6"/>`;return}
+    const i=ei++,x=X(i),col=o.cur===i?'var(--blue)':(o.done!=null&&i<o.done)?'var(--mute)':'currentColor';
+    if(it.rest){const y=Y(base+4);
+      if(it.dur>=4)s+=`<rect x="${x-8}" y="${Y(base+6)}" width="16" height="6" fill="${col}"/>`;
+      else if(it.dur>=2)s+=`<rect x="${x-8}" y="${y-6}" width="16" height="6" fill="${col}"/>`;
+      else s+=`<path transform="translate(${x-14} ${y-25}) scale(.42)" d="M36 18 L52 38 Q40 50 50 62 L54 68 Q38 62 40 76 Q42 86 50 92 Q30 86 32 74 Q34 64 46 66 L32 50 Q44 40 36 18 Z" fill="${col}"/>`;
+      return}
+    const y=Y(it.d);
+    for(let ld=base-2;ld>=it.d;ld-=2)s+=ln(x-13,x+13,Y(ld));
+    for(let ld=base+10;ld<=it.d;ld+=2)s+=ln(x-13,x+13,Y(ld));
+    if(it.acc)s+=`<text x="${x-21}" y="${y+6}" font-size="20" fill="${col}" text-anchor="middle" font-family="'Noto Music',serif">${it.acc==='#'?'♯':'♭'}</text>`;
+    const hollow=it.dur>=2,up=it.d<base+4,sx=up?x+7:x-7,ey=up?y-34:y+34;
+    s+=`<ellipse data-i="${i}" cx="${x}" cy="${y}" rx="7.6" ry="5.4" transform="rotate(-20 ${x} ${y})" fill="${hollow?'none':col}" stroke="${col}" stroke-width="${hollow?2.4:0}"/>`;
+    if(it.dur<4)s+=`<line x1="${sx}" x2="${sx}" y1="${y}" y2="${ey}" stroke="${col}" stroke-width="1.6"/>`;
+    if(it.dur<1)s+=`<path d="M${sx} ${ey} q3 ${up?9:-9} 11 ${up?14:-14}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+    if([1.5,3,.75].includes(it.dur))s+=`<circle cx="${x+12}" cy="${y-((it.d-base)%2===0?3:0)}" r="2.2" fill="${col}"/>`;
+    if(o.names)s+=`<text x="${x}" y="${H-3}" text-anchor="middle" font-size="14" font-weight="700" fill="${col}" font-family="Figtree,sans-serif">${it.name}</text>`;
   });
+  if(o.end)s+=`<line x1="${W-8}" x2="${W-8}" y1="${Y(base+8)}" y2="${Y(base)}" stroke="currentColor" stroke-width="3"/>`;
   return s+'</svg>';
 }
 function symSVG(k){
@@ -1411,28 +1504,32 @@ function closeLesson(){
 
 /* ---------- exercise types ---------- */
 const EX={};
+function heard(m){let h=$('#lxBody .heard');if(!h){h=document.createElement('p');h.className='heard';h.setAttribute('aria-live','polite');const k=$('#lxBody .kbw');if(k)k.after(h);else $('#lxBody').append(h)}h.textContent=`I heard ${nameOf(m)}. Try again.`;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.textContent=''},2500)}
 function opts(b,ans,detail){
   b.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
     if(LX.graded)return;const ok=btn.dataset.v===ans;
     btn.classList.add(ok?'ok':'bad');
     if(!ok)b.querySelectorAll('.opt').forEach(x=>{if(x.dataset.v===ans)x.classList.add('ok')});
-    grade(ok,{detail:typeof detail==='function'?detail(ok):(ok?'':`The answer is ${ans}.`)});
+    grade(ok,{detail:typeof detail==='function'?detail(ok):(ok?'':LX.cur.optStaff?'The right one is marked in blue.':`The answer is ${ans}.`)});
   });
 }
 const optHTML=(list,cls='')=>`<div class="opts ${cls}">${list.map(o=>`<button class="opt" data-v="${o}">${o}</button>`).join('')}</div>`;
 EX.teach={render(it,b){
+  if(it.visual){const v=it.visual;b.innerHTML=`<h2 class="lxq">${it.title}</h2><div class="stfw">${staffSVG(sitems(v.staff),{clef:v.clef,time:v.time,names:v.names,end:true})}</div><p class="lxt">${it.text}</p>`;foot('next');return}
   b.innerHTML=`<h2 class="lxq">${it.title}</h2><div class="demo"><div class="dbox"></div><div class="dcap"><p aria-live="polite"></p><button class="rb" hidden aria-label="Watch again">${IC.replay}</button></div></div><p class="lxt">${it.text}</p>`;
   const box=b.querySelector('.dbox'),cap=b.querySelector('.dcap p'),rb=b.querySelector('.rb'),tok=LX.tok;
   const go=()=>{rb.hidden=true;audio();runDemo({box,cap,lo:it.lo,hi:it.hi,demo:it.demo,left:it.left,alive:()=>LX.active&&LX.tok===tok,onDone:()=>{rb.hidden=false}})};
   rb.onclick=go;go();foot('next');
 }};
 EX.tap={render(it,b){
-  b.innerHTML=`<h2 class="lxq">${it.prompt}</h2>${it.staff?`<div class="stfw">${staffSVG(sn(it.staff))}</div>`:''}<p class="lxh">${it.piano?'Use your piano. Tapping the screen works too.':'Tap it on the screen, or play it on your piano.'}</p><div class="kbw"></div>`;
+  b.innerHTML=`<h2 class="lxq">${it.prompt}</h2>${it.staff?`<div class="stfw">${staffSVG(sitems(it.staff),{clef:it.clef})}</div>`:''}<p class="lxh">${it.piano?'Use your piano. Tapping the screen works too.':'Tap it on the screen, or play it on your piano.'}</p><div class="kbw"></div>`;
   it._k=kbw(b.querySelector('.kbw'),{lo:it.lo,hi:it.hi,onTap:m=>lxInput(m,'touch')});
   LX.expect=it.m!=null?it.m:60+it.pcs[0];LX.accept=true;foot('wait');
 },note(it,m,src){
   const pc=((m%12)+12)%12,ok=it.m!=null?(m===it.m||(src==='mic'&&Math.abs(m-it.m)===12)):it.pcs.includes(pc),k=it._k;
   if(ok){k.mark(m,'ok');grade(true);return}
+  // the microphone never marks an answer wrong here: a stray sound should not cost you
+  if(src==='mic'){k.flash(m,'bad',450);heard(m);return}
   k.mark(m,'bad');
   if(it.m!=null)k.mark(it.m,'t');else k.whites.concat(k.whites.map(w=>w+1)).forEach(x=>{if(it.pcs.includes(x%12))k.mark(x,'t')});
   grade(false,{detail:`You played ${nameOf(m)}. The answer is ${it.ans||nameOf(it.m)}, shown in blue.`});
@@ -1445,10 +1542,10 @@ EX.name={render(it,b){
 }};
 EX.mcq={render(it,b){
   const v=it.visual||{},list=it.keep?it.options:shuffle(it.options);let vis='';
-  if(v.staff!=null)vis=`<div class="stfw">${staffSVG(sn(v.staff))}</div>`;
+  if(v.staff!=null)vis=`<div class="stfw">${staffSVG(sitems(v.staff),{clef:v.clef,time:v.time,names:v.names})}</div>`;
   else if(v.sym)vis=`<div class="symw">${symSVG(v.sym)}</div>`;
   else if(v.kb||v.hand)vis='<div class="kbw"></div>';
-  b.innerHTML=`<h2 class="lxq">${it.q}</h2>${vis}${optHTML(list,list.length===2?'two':list.length===5?'five':'')}`;
+  b.innerHTML=`<h2 class="lxq">${it.q}</h2>${vis}${it.optStaff?`<div class="opts sopts">${list.map(o=>`<button class="opt stopt" data-v="${o}" aria-label="Option">${staffSVG(sitems(o),{clef:it.clef,small:true})}</button>`).join('')}</div>`:optHTML(list,list.length===2?'two':list.length===5?'five':'')}`;
   if(v.kb){const k=kbw(b.querySelector('.kbw'),{lo:v.kb.lo,hi:v.kb.hi});v.kb.hl.forEach(n=>k.mark(toM(n),'t'))}
   if(v.hand){const a=toM(v.hand.anchor);let hi=a;for(let i=0;i<6;i++)hi=nextW(hi);const k=kbw(b.querySelector('.kbw'),{lo:prevW(a),hi,left:v.hand.left});k.hand(v.hand.anchor);k.mark(toM(v.hand.hl),'t')}
   if(it.sound!=null){audio();tone(it.sound,.8,false)}
@@ -1473,7 +1570,7 @@ EX.play={render(it,b){
     it._k.flash(m,'ok',220);it._i++;
     if(it._i>=it._ns.length){upd(it);grade(it._bad===0,{soft:true,title:it._bad?'Done':'Perfect!',detail:it._bad?`${it._bad} wrong note${it._bad>1?'s':''} on the way. Next time, look for the blue key before you play.`:''})}
     else upd(it);
-  }else{it._bad++;it._miss=(it._miss||0)+1;it._k.flash(m,'bad',380);if(it.staff&&it._miss>=2)it._k.mark(n.m,'t')}
+  }else{if(src==='mic'&&!MIC.conf){it._k.flash(m,'bad',300);heard(m);return}it._bad++;it._miss=(it._miss||0)+1;it._k.flash(m,'bad',380);if(it.staff&&it._miss>=2)it._k.mark(n.m,'t')}
 }};
 function upd(it){
   const n=it._ns[it._i],k=it._k;k.clear();k.clearLabels();
@@ -1483,7 +1580,7 @@ function upd(it){
   LX.expect=n?n.m:-1;LX.accept=!!n;
   const b=$('#lxBody');
   b.querySelectorAll('.nc').forEach(c=>{const i=+c.dataset.i;c.className='nc'+(i<it._i?' done':i===it._i?' cur':'')});
-  const sw=b.querySelector('.stfw');if(sw)sw.innerHTML=staffSVG(it._ns,{cur:it._i,done:it._i,names:it.names!==false&&false});
+  const sw=b.querySelector('.stfw');if(sw){sw.innerHTML=staffSVG(it._ns,{cur:it._i,done:it._i,clef:it.clef});const e=sw.querySelector(`[data-i="${it._i}"]`);if(e){const r=e.getBoundingClientRect(),R=sw.getBoundingClientRect();if(r.left<R.left+30||r.right>R.right-30)sw.scrollLeft+=r.left-R.left-R.width*.3}}
 }
 EX.echo={render(it,b){
   const ns=parse(it.notes).notes;it._ns=ns;it._i=0;it._bad=0;it._miss=0;
@@ -1496,7 +1593,7 @@ EX.echo={render(it,b){
   const n=it._ns[it._i];if(!n)return;const k=it._k;
   if(m===n.m||(src==='mic'&&Math.abs(m-n.m)===12)){k.clear();k.flash(m,'ok',220);it._i++;it._miss=0;dots(it);
     if(it._i>=it._ns.length)grade(it._bad===0,{soft:true,title:it._bad?'Done':'Perfect!',detail:it._bad?'You found it in the end. Ears get sharper with practice.':''});else LX.expect=it._ns[it._i].m}
-  else{it._bad++;it._miss++;k.flash(m,'bad',380);if(it._miss>=2)k.mark(n.m,'t')}
+  else{if(src==='mic'&&!MIC.conf){k.flash(m,'bad',300);heard(m);return}it._bad++;it._miss++;k.flash(m,'bad',380);if(it._miss>=2)k.mark(n.m,'t')}
 }};
 function dots(it){$('#lxBody').querySelectorAll('.nc').forEach(c=>{c.className='nc'+(+c.dataset.i<it._i?' done':'')})}
 EX.hl={render(it,b){
@@ -1552,7 +1649,7 @@ async run(it,rec){
   grade(pass,{detail:`${hits} of ${n} taps on time${extra>0?`, ${extra} extra`:''}.`+(pass?'':' Count the beats out loud and try again later.')});
 },
 tap(it,src){if(!it._rec)return;const t=performance.now()-it._t0-(src==='mic'?70:0);it._taps.push(t);const p=$('#lxBody .tappad');if(p){p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit')}if(src==='pad'||src==='kb')tone(72,.15,false)},
-note(it,m,src){if(src==='mic'&&m>=84)return;EX.rhythm.tap(it,src)}};
+note(it,m,src){if(src==='mic'&&(m>=84||!MIC.conf))return;EX.rhythm.tap(it,src)}};
 
 /* ---------- app shell: tabs, path, practice, songs, profile ---------- */
 const star=(on)=>`<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="${on?'var(--felt2)':'none'}" stroke="${on?'var(--felt2)':'currentColor'}" stroke-opacity="${on?1:.35}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
@@ -1605,7 +1702,8 @@ $('#path').onclick=e=>{const b=e.target.closest('[data-node]');if(!b)return;cons
 
 function conceptName(c){
   const [k,v]=c.split(':');
-  return ({nm:`Finding ${v}`,rd:`Reading ${v?v[0]:''} on the staff`,fg:`Finger ${v}`,bk:`Black key groups`,rh:'Tapping rhythms',sym:'Note lengths'}[k])||(c==='ear:hl'?'Higher or lower':c==='ear:sd'?'Same or different':c);
+  if(k==='rd')return v==='dir'?'Up or down on the staff':v==='int'?'Steps and skips on the staff':v==='time'?'Time signatures':v[0]==='b'?`Reading ${v[1]} in bass clef`:`Reading ${nmOf(v)} on the staff`;
+  return ({nm:`Finding ${v}`,fg:`Finger ${v}`,bk:`Black key groups`,rh:'Tapping rhythms',sym:'Note lengths'}[k])||(c==='ear:hl'?'Higher or lower':c==='ear:sd'?'Same or different':c);
 }
 function renderPractice(){
   const anyOpen=DRILLS.some(drillOpen);
