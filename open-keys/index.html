@@ -1321,7 +1321,10 @@ const anchorOf=s=>{const x=/@([A-G][#b]?\d)/.exec(s);return x?x[1]:null};
 /* ---------- lesson runner ---------- */
 const LX={active:false,accept:false,graded:false,expect:-1,items:[],i:0,done:0,ok:0,bad:0,combo:0,maxCombo:0,t0:0,cfg:null,cur:null,tok:0};
 const PRAISE=['Nice!','Great!','Correct!','Well done!','Spot on!','Yes!'];
-function sfx(ok){if(!AC)return;if(ok){tone(76,.18,false);setTimeout(()=>tone(83,.3,false),110)}else{tone(50,.35,false)}}
+// soft sine chimes, quiet and short, so feedback never shouts over the piano
+function chime(m,at,dur,vol){const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=440*2**((m-69)/12);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0004,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+function sfx(ok){if(!AC)return;lastToneAt=performance.now()+150;if(ok){chime(72,0,.5,.045);chime(79,.08,.65,.035)}else{chime(55,0,.4,.04)}}
 function lxInput(m,src){
   audio();if(src==='touch'||src==='kb')tone(m,.9,false);
   if(!LX.active||!LX.accept||!LX.cur)return;
