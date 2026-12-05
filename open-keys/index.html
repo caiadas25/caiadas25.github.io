@@ -73,6 +73,15 @@ main{max-width:640px;margin:0 auto;padding:0 16px 110px}
 .uhead small{font-weight:700;font-size:13px;opacity:.85}
 .uhead h2{font-size:26px;margin:2px 0 4px}
 .uhead p{margin:0;font-size:15px;opacity:.92;line-height:1.4}
+.uside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.jump{min-height:40px;padding:0 14px;border-radius:99px;border:0;background:#fff;color:var(--uc);font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25);white-space:nowrap}
+.jump:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.lxhearts{flex:none;display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#e8443f;font-variant-numeric:tabular-nums}
+.lxhearts.hit{animation:hh .5s}
+@keyframes hh{30%{transform:scale(1.35)}60%{transform:scale(.9)}}
+.info{text-align:center;padding-top:10px}
+.ibadge{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:50%;margin-bottom:6px}
+.hrow{display:flex;justify-content:center;gap:6px;margin-top:16px}
 .uprog{flex:none;font-weight:700;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums}
 .nodes{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 0 10px}
 .nd{position:relative;display:flex;flex-direction:column;align-items:center;transform:translateX(var(--x));width:150px}
@@ -336,6 +345,7 @@ main{max-width:640px;margin:0 auto;padding:0 16px 110px}
   <div class="lxbar">
     <button class="xb" id="lxClose" aria-label="Quit lesson"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="lxprog"><i id="lxProg"></i></div>
+    <span class="lxhearts" id="lxHearts" hidden aria-label="Hearts left"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.7 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.2 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" fill="#e8443f"/></svg><b>3</b></span>
     <button class="lxmic" id="lxMic" aria-pressed="false" aria-label="Microphone"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><i class="lv"><i id="lxLvl"></i></i></button>
   </div>
   <div class="lxcombo" id="lxCombo" aria-live="polite"></div>
@@ -882,6 +892,12 @@ const DRILLS=[
  {id:'black',name:'Black keys',desc:'Find sharps and flats.',icon:'keys',after:'n23',one:()=>{const [n,m]=pick([['F♯',66],['C♯',61],['G♯',68],['B♭',70],['E♭',63],['A♭',68],['D♭',61]]);return TAP('Find '+n,{m,concept:'nm:'+n,ans:n})}}
 ];
 const drillOpen=d=>nodeDone(d.after)>0;
+// jump test: a sample of real questions from every unit before the one you want to reach
+function jumpItems(ui){
+  const units=COURSE.slice(0,ui),q=Math.max(2,Math.round(20/ui)),items=[];
+  units.forEach(u=>{const ls=u.nodes.filter(n=>n.gen);shuffle(ls.length>=q?ls:[...ls,...ls,...ls]).slice(0,q).forEach(n=>{const pool=n.gen().filter(i=>i.k!=='teach');if(pool.length)items.push(pick(pool))})});
+  return items;
+}
 function drillItems(d,n=10){return times(n,()=>d.one())}
 function reviewItems(n=10){
   const open=DRILLS.filter(drillOpen);if(!open.length)return null;
@@ -1413,6 +1429,7 @@ const anchorOf=s=>{const x=/@([A-G][#b]?\d)/.exec(s);return x?x[1]:null};
 
 /* ---------- lesson runner ---------- */
 const LX={active:false,accept:false,graded:false,expect:-1,items:[],i:0,done:0,ok:0,bad:0,combo:0,maxCombo:0,t0:0,cfg:null,cur:null,tok:0};
+const HEART='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.7 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.2 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" fill="#e8443f"/></svg>';
 const PRAISE=['Nice!','Great!','Correct!','Well done!','Spot on!','Yes!'];
 // soft sine chimes, quiet and short, so feedback never shouts over the piano
 function chime(m,at,dur,vol){const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=440*2**((m-69)/12);
@@ -1424,12 +1441,13 @@ function lxInput(m,src){
   const h=EX[LX.cur.k];if(h&&h.note)h.note(LX.cur,m,src);
 }
 function startLesson(cfg){
-  Object.assign(LX,{active:true,items:cfg.items.slice(),i:0,done:0,ok:0,bad:0,combo:0,maxCombo:0,t0:Date.now(),cfg});
+  Object.assign(LX,{active:true,items:cfg.items.slice(),i:0,done:0,ok:0,bad:0,combo:0,maxCombo:0,t0:Date.now(),cfg,hearts:cfg.test?3:null,hit:false});hearts();
   $('#lesson').classList.add('on');$('#lxQuit').classList.remove('on');document.body.style.overflow='hidden';
   audio();
   if(opt.mic&&!MIC.on&&!MIC.failed)micStart().then(()=>{if(!MIC.on){MIC.failed=true;toast($('#micMsg').textContent||'The microphone is off. Tap the keys on screen instead.')}lxMicUI()});
   lxMicUI();showItem();
 }
+function hearts(){const h=$('#lxHearts');h.hidden=LX.hearts==null;if(LX.hearts!=null){h.querySelector('b').textContent=Math.max(0,LX.hearts);h.classList.remove('hit');void h.offsetWidth;if(LX.hit)h.classList.add('hit');LX.hit=false}}
 function lxMicUI(){const b=$('#lxMic');b.classList.toggle('on',MIC.on);b.setAttribute('aria-pressed',MIC.on);b.title=MIC.on?'Listening to your piano. Tap to turn off.':'Microphone off. Tap to listen to your piano.'}
 function showItem(){
   LX.tok++;LX.graded=false;LX.accept=false;LX.expect=-1;
@@ -1451,12 +1469,16 @@ function grade(ok,o={}){
   if(LX.graded)return;LX.graded=true;LX.accept=false;LX.expect=-1;
   const it=LX.cur;stat(o.concept||it.concept,ok);
   if(ok){LX.ok++;LX.combo++;LX.maxCombo=Math.max(LX.maxCombo,LX.combo);sfx(true);if(LX.combo>=3&&LX.combo%1===0)combo(LX.combo)}
-  else{LX.bad++;LX.combo=0;sfx(o.soft);if(!o.soft&&!it.again)LX.items.push(Object.assign({},it,{again:true}))}
-  foot(ok||o.soft?'ok':'bad',o.title||(ok?pick(PRAISE):'Not quite'),o.detail||'');
+  else{LX.bad++;LX.combo=0;sfx(o.soft);
+    if(LX.cfg.test){if(!o.soft){LX.hearts--;LX.hit=true;hearts()}}
+    else if(!o.soft&&!it.again)LX.items.push(Object.assign({},it,{again:true}))}
+  const out=LX.cfg.test&&LX.hearts<0;
+  foot(ok||o.soft?'ok':'bad',out?'Out of hearts':o.title||(ok?pick(PRAISE):'Not quite'),(o.detail||'')+(out?' That was the fourth mistake, so the test ends here.':''));
 }
 function combo(n){const c=$('#lxCombo');c.textContent=`${n} in a row`;c.classList.remove('on');void c.offsetWidth;c.classList.add('on')}
 function nextItem(){
   LX.done++;LX.i++;
+  if(LX.cfg.test&&LX.hearts<0){finishLesson();return}
   if(LX.i>=LX.items.length)finishLesson();else showItem();
 }
 $('#lxGo').onclick=()=>{if($('#lxFoot').classList.contains('fin')){closeLesson();return}nextItem()};
@@ -1475,6 +1497,7 @@ addEventListener('keydown',e=>{
 });
 function finishLesson(){
   LX.accept=false;LX.tok++;
+  if(LX.cfg.test){finishTest();return}
   const c=LX.cfg,tot=LX.ok+LX.bad,acc=tot?Math.round(LX.ok/tot*100):100,secs=Math.round((Date.now()-LX.t0)/1000);
   const st0=streak(),goal0=todayXP()>=S.goal;
   const xp=10+(LX.bad===0?5:0)+Math.min(5,Math.floor(LX.maxCombo/5));
@@ -1495,6 +1518,28 @@ function finishLesson(){
   </div>`;
   foot('ok fin','','');$('#lxFT').textContent='';$('#lxGo').textContent='Continue';
 }
+function finishTest(){
+  const c=LX.cfg,ui=c.test.unit,u=COURSE[ui],pass=LX.hearts>=0,tot=LX.ok+LX.bad,acc=tot?Math.round(LX.ok/tot*100):100;
+  const st0=streak(),xp=pass?20:5;addXP(xp);
+  if(pass){COURSE.slice(0,ui).forEach(un=>un.nodes.forEach(n=>{if(!nodeDone(n.id))S.nodes[n.id]={n:1,best:acc,jumped:true}}));renderPath.did=0}
+  save();const nb=checkBadges(),st1=streak();
+  $('#lxProg').style.width=pass?'100%':$('#lxProg').style.width;
+  $('#lxBody').innerHTML=`<div class="res">
+    <svg class="resart" viewBox="0 0 220 150" aria-hidden="true">${pass?`<g class="conf">${Array.from({length:14},(_,i)=>`<rect x="${20+i*13}" y="${18+(i*37)%50}" width="7" height="${10+(i%3)*4}" rx="2" fill="${['#2f6bff','#b3172f','#ffc24d','#161515'][i%4]}" transform="rotate(${(i*47)%90-45} ${23+i*13} ${22+(i*37)%50})"/>`).join('')}</g>`:''}
+      <path d="M110 40 l0 0" /><circle cx="110" cy="84" r="48" fill="${pass?u.color:'var(--line)'}"/>
+      ${pass?'<path d="M88 84l15 15 30-30" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M110 62v28M110 104v2" stroke="var(--mute)" stroke-width="9" stroke-linecap="round"/>'}</svg>
+    <h2>${pass?`Unit ${ui+1} unlocked`:'Not quite yet'}</h2>
+    <p class="lead">${pass?`You know your way around units 1${ui>1?'–'+ui:''}. ${u.name} starts now.`:`You can keep going from where you are, or try the test again any time. Lessons you finished are still yours.`}</p>
+    <div class="tiles"><div class="tile x"><span>XP earned</span><b>+${xp}</b></div><div class="tile a"><span>Accuracy</span><b>${acc}%</b></div><div class="tile t"><span>Hearts left</span><b>${Math.max(0,LX.hearts)}</b></div></div>
+    ${st1>st0?`<p class="resmsg">${st1===1?'Your streak starts today.':`Day ${st1} streak.`}</p>`:''}
+    ${nb.map(b=>`<div class="newb">${badgeSVG(true)}<div><b>New badge: ${b.name}</b><span>${b.desc}</span></div></div>`).join('')}
+  </div>`;
+  foot('ok fin','','');$('#lxGo').textContent='Continue';
+}
+function startJump(ui){
+  const u=COURSE[ui];
+  startLesson({test:{unit:ui},title:'Jump to '+u.name,items:[{k:'info',title:`Jump to Unit ${ui+1}: ${u.name}`,text:`A short test of units 1${ui>1?' to '+ui:''}. You have three hearts: a fourth mistake ends the test. Pass, and every lesson before ${u.name} is marked as done.`,unit:ui},...jumpItems(ui)]});
+}
 function closeLesson(){
   LX.active=false;LX.accept=false;LX.tok++;
   $('#lesson').classList.remove('on');document.body.style.overflow='';
@@ -1504,6 +1549,7 @@ function closeLesson(){
 
 /* ---------- exercise types ---------- */
 const EX={};
+EX.info={render(it,b){const u=COURSE[it.unit];b.innerHTML=`<div class="info"><span class="ibadge" style="background:${u.color}">${IC.star}</span><h2 class="lxq">${it.title}</h2><p class="lxt">${it.text}</p><p class="hrow">${[0,1,2].map(()=>HEART).join('')}</p></div>`;foot('next');$('#lxGo').textContent='Start the test'}};
 function heard(m){let h=$('#lxBody .heard');if(!h){h=document.createElement('p');h.className='heard';h.setAttribute('aria-live','polite');const k=$('#lxBody .kbw');if(k)k.after(h);else $('#lxBody').append(h)}h.textContent=`I heard ${nameOf(m)}. Try again.`;clearTimeout(heard.t);heard.t=setTimeout(()=>{h.textContent=''},2500)}
 function opts(b,ans,detail){
   b.querySelectorAll('.opt').forEach(btn=>btn.onclick=()=>{
@@ -1666,9 +1712,9 @@ const BADGES=[
  {id:'xp100',name:'100 XP',desc:'Earn 100 XP in total.',test:()=>S.xp>=100},
  {id:'xp500',name:'500 XP',desc:'Earn 500 XP in total.',test:()=>S.xp>=500},
  {id:'u1',name:'Keyboard explorer',desc:'Finish Unit 1.',test:()=>COURSE[0].nodes.every(n=>nodeDone(n.id))},
- {id:'song',name:'First song',desc:'Finish a song lesson.',test:()=>NODES.some(n=>n.type==='song'&&nodeDone(n.id))},
+ {id:'song',name:'First song',desc:'Finish a song lesson.',test:()=>NODES.some(n=>n.type==='song'&&nodeDone(n.id)&&!S.nodes[n.id].jumped)},
  {id:'ear',name:'Good ears',desc:'Finish Train your ear.',test:()=>COURSE[4].nodes.every(n=>nodeDone(n.id))},
- {id:'mozart',name:'Mozart',desc:'Play the full Symphony No. 40 theme.',test:()=>nodeDone('s8')>0},
+ {id:'mozart',name:'Mozart',desc:'Play the full Symphony No. 40 theme.',test:()=>nodeDone('s8')>0&&!S.nodes.s8.jumped},
  {id:'left',name:'Both hands met',desc:'Finish Meet your left hand.',test:()=>COURSE[7].nodes.every(n=>nodeDone(n.id))}
 ];
 function checkBadges(){const out=[];for(const b of BADGES)if(!S.badges[b.id]&&b.test()){S.badges[b.id]=today();out.push(b)}if(out.length)save();return out}
@@ -1685,7 +1731,7 @@ function renderPath(){
   const cur=currentNode();
   $('#path').innerHTML=COURSE.map((u,ui)=>{
     const done=u.nodes.filter(n=>nodeDone(n.id)).length;
-    return `<section class="unit" style="--uc:${u.color}"><header class="uhead"><div><small>Unit ${ui+1}</small><h2>${u.name}</h2><p>${u.desc}</p></div><span class="uprog" aria-label="${done} of ${u.nodes.length} done">${done}/${u.nodes.length}</span></header>
+    return `<section class="unit" style="--uc:${u.color}"><header class="uhead"><div><small>Unit ${ui+1}</small><h2>${u.name}</h2><p>${u.desc}</p></div><div class="uside"><span class="uprog" aria-label="${done} of ${u.nodes.length} done">${done}/${u.nodes.length}</span>${ui>0&&!unlocked(u.nodes[0])?`<button class="jump" data-jump="${ui}">Jump here</button>`:''}</div></header>
     <div class="nodes">${u.nodes.map((n,i)=>{
       const st=nodeDone(n.id)?'done':n===cur?'cur':unlocked(n)?'open':'locked',nm=n.name||n.title;
       return `<div class="nd ${st}${n.type==='song'?' song':''}" style="--x:${OFF[i%8]}px">${st==='cur'?`<span class="bub">${NODES.indexOf(n)===0?'Start here':'Next'}</span>`:''}<button class="nb" data-node="${n.id}" aria-label="${nm}${st==='locked'?', locked':st==='done'?', done':''}">${IC[st==='done'?'check':st==='locked'?'lock':(n.icon||'note')]}</button><span class="nl">${nm}${n.type==='song'?'<em>Song</em>':''}</span></div>`}).join('')}</div></section>`}).join('');
@@ -1696,8 +1742,9 @@ function startNode(n){
   if(n.type==='song'){openPlayer(Object.assign({},n,{node:n.id}));return}
   startLesson({node:n.id,title:n.name,items:n.gen()});
 }
-$('#path').onclick=e=>{const b=e.target.closest('[data-node]');if(!b)return;const n=nodeById(b.dataset.node);
-  if(!unlocked(n)){toast('Finish the lessons before this one first. They build on each other.');return}
+$('#path').onclick=e=>{const j=e.target.closest('[data-jump]');if(j){startJump(+j.dataset.jump);return}
+  const b=e.target.closest('[data-node]');if(!b)return;const n=nodeById(b.dataset.node);
+  if(!unlocked(n)){toast('Finish the lessons before this one first, or use Jump here on the unit to test out of the earlier ones.');return}
   startNode(n)};
 
 function conceptName(c){
