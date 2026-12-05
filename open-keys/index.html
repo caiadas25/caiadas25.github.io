@@ -78,6 +78,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .uside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .jump{min-height:40px;padding:0 14px;border-radius:99px;border:0;background:#fff;color:var(--uc);font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25);white-space:nowrap}
 .jump:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.lxhearts[hidden]{display:none}
 .lxhearts{flex:none;display:inline-flex;align-items:center;gap:4px;font-weight:800;color:#e8443f;font-variant-numeric:tabular-nums}
 .lxhearts.hit{animation:hh .5s}
 @keyframes hh{30%{transform:scale(1.35)}60%{transform:scale(.9)}}
@@ -176,6 +177,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-o
 .lxbody .btn.alt{background:transparent}
 .dk{cursor:pointer}
 .dhand,.dlab{pointer-events:none}
+.nonum .df text,.nonum .dnum{display:none}
 .demo .dbox svg{display:block;width:100%;height:auto;max-height:40vh}
 .stfw{color:var(--ink);background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:12px;overflow-x:auto;scroll-behavior:smooth}
 .stf{display:block;height:clamp(112px,17vh,140px);width:auto;max-width:none;margin:0 auto}
@@ -661,8 +663,13 @@ const INTV=(a,b)=>{const d=Math.abs(wIdx(toM(b))-wIdx(toM(a)));return MCQ('Step,
 const pair=(pool,gap)=>{let a,b;do{a=pick(pool);b=pick(pool)}while(gap!=null&&Math.abs(wIdx(toM(b))-wIdx(toM(a)))!==gap);return [a,b]};
 const TS=(title,text,staff,o={})=>Object.assign({k:'teach',title,text,visual:Object.assign({staff},o)});
 const CDE=['C4','D4','E4'],C2G=['C4','D4','E4','F4','G4'],LANDM=['C4','G4','C5','F5'],HIGH=['C5','D5','E5','F5','G5'],LOW=['A3','B3','C4','D4'],BASS=['C3','D3','E3','F3','G3'];
+// finger questions: the hand is drawn without numbers, so you have to know them
+const handText=(anchor,left)=>left?`Left hand, pinky on ${anchor[0]}.`:`Right hand, thumb on ${anchor[0]}.`;
+const FINGK=(f,anchor='C4',left=false)=>{let m=toM(anchor);const keys=[m];for(let i=0;i<4;i++){m=nextW(m);keys.push(m)}const ans=nameOf(keys[left?5-f:f-1]);
+  return MCQ(`${handText(anchor,left)} Which key does finger ${f} play?`,keys.map(nameOf),ans,{visual:{hand:{anchor,left}},concept:'fg:'+f})};
 const FING=(n,anchor='C4',left=false)=>{const k=wIdx(toM(n))-wIdx(toM(anchor)),f=left?5-k:k+1;
-  return MCQ('Which finger plays the blue key?',['1','2','3','4','5'],String(f),{keep:true,visual:{hand:{anchor,left,hl:n}},concept:'fg:'+f})};
+  if(R()<.4)return FINGK(f,anchor,left);
+  return MCQ(`${handText(anchor,left)} Which finger plays the blue key?`,['1','2','3','4','5'],String(f),{keep:true,visual:{hand:{anchor,left,hl:n}},concept:'fg:'+f})};
 const PLAY=(prompt,notes,o={})=>Object.assign({k:'play',prompt,notes},o);
 const ECHO=(notes,o={})=>Object.assign({k:'echo',notes},o);
 const HLR=(min=3,max=12)=>{let a,b;do{a=60+Math.floor(R()*13);b=60+Math.floor(R()*13)}while(Math.abs(a-b)<min||Math.abs(a-b)>max);return {k:'hl',a,b,concept:'ear:hl'}};
@@ -1595,7 +1602,7 @@ EX.mcq={render(it,b){
   else if(v.kb||v.hand)vis='<div class="kbw"></div>';
   b.innerHTML=`<h2 class="lxq">${it.q}</h2>${vis}${it.optStaff?`<div class="opts sopts">${list.map(o=>`<button class="opt stopt" data-v="${o}" aria-label="Option">${staffSVG(sitems(o),{clef:it.clef,small:true})}</button>`).join('')}</div>`:optHTML(list,list.length===2?'two':list.length===5?'five':'')}`;
   if(v.kb){const k=kbw(b.querySelector('.kbw'),{lo:v.kb.lo,hi:v.kb.hi});v.kb.hl.forEach(n=>k.mark(toM(n),'t'))}
-  if(v.hand){const a=toM(v.hand.anchor);let hi=a;for(let i=0;i<6;i++)hi=nextW(hi);const k=kbw(b.querySelector('.kbw'),{lo:prevW(a),hi,left:v.hand.left});k.hand(v.hand.anchor);k.mark(toM(v.hand.hl),'t')}
+  if(v.hand){const a=toM(v.hand.anchor);let hi=a;for(let i=0;i<6;i++)hi=nextW(hi);const k=kbw(b.querySelector('.kbw'),{lo:prevW(a),hi,left:v.hand.left});k.hand(v.hand.anchor);if(!v.hand.numbers)k.svg.classList.add('nonum');if(v.hand.hl)k.mark(toM(v.hand.hl),'t')}
   if(it.sound!=null){audio();tone(it.sound,.8,false)}
   opts(b,it.answer);foot('wait');
 }};
