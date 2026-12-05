@@ -738,6 +738,15 @@ const COURSE=[
     TS('Steps on paper','A step on the piano is a step on the staff: from a line to the next space, or a space to the next line.','C4 D4 E4 F4 G4',{names:true}),
     ...shuffle([...times(3,()=>INTV(...pair(C2G,1))),...times(2,()=>INTV(...pair(C2G,0)))]),
     PLAY('Read and play','@C4 C4 D4 E4 F4 E4 D4 C4',{staff:true,names:false}),PLAY('Read and play','@C4 G4 F4 E4 F4 G4',{staff:true,names:false})]},
+  {id:'q1',name:'Long notes on paper',icon:'staff',gen:()=>[
+    TS('How long to hold','The shape of a note tells you how long to hold it. Filled with a stem: 1 beat. Hollow with a stem: 2 beats. Hollow with no stem: 4 beats. Keep the key down while you count.','E4 D4h C4w',{names:false}),
+    MCQ('How many beats does this note last?',['1','2','4'],'2',{keep:true,visual:{staff:'D4h'},concept:'sym:h'}),
+    MCQ('How many beats does this note last?',['1','2','4'],'4',{keep:true,visual:{staff:'C4w'},concept:'sym:w'}),
+    MCQ('How many beats does this note last?',['1','2','4'],'1',{keep:true,visual:{staff:'E4'},concept:'sym:q'}),
+    PICK('Which note lasts 2 beats?',['E4','E4h','E4w'],'E4h',{concept:'sym:h'}),
+    TS('Bar lines','The upright lines split music into small groups called bars, to help you keep count. Here each bar holds 4 beats.','E4 D4 C4h | E4 D4 C4h',{}),
+    MCQ('How many beats are in each of these bars?',['4','2','3'],'4',{keep:true,visual:{staff:'E4 D4 C4h | C4w'}}),
+    PLAY('Read and play: hold the hollow notes','@C4 E4 D4 C4h',{staff:true,names:false,hand:'C4'})]},
   SONG('s1','Hot Cross Buns','@C4 E4 D4 C4h | E4 D4 C4h | C4 C4 D4 D4 | E4 D4 C4h',{tempo:70,fingers:true,intro:'Three fingers, three notes. Take your time; the music waits for you.'}),
   {id:'n10',name:'Skips',icon:'hand',gen:()=>[
     T('Skips','Jumping over one key is a skip. C to E skips D.',[['hand','C4'],['play','@C4 C4 E4 G4 E4 C4h']]),
@@ -762,11 +771,6 @@ const COURSE=[
     MCQ('How many beats does a whole note last?',['4','2','3'],'4',{visual:{sym:'w'},concept:'sym:w'}),
     RHY('h h'),RHY('q q h'),RHY('h q q'),
     MCQ('Which lasts longest?',['whole note','half note','quarter note'],'whole note')]},
-  {id:'r5',name:'Note lengths on paper',icon:'staff',gen:()=>[
-    TS('Lengths on paper','The shape of a note tells you how long to hold it. Filled with a stem: 1 beat. Hollow with a stem: 2 beats. Hollow with no stem: 4 beats.','E4 G4h C5w',{names:false}),
-    ...shuffle(times(4,()=>{const [k,b]=pick([['',"1"],['h',"2"],['w',"4"],['q.',"1½"]]);return MCQ('How many beats does this note last?',['1','2','4','1½'],b,{keep:true,visual:{staff:pick(C2G)+k},concept:'sym:'+(k||'q')})})),
-    PICK('Which note lasts 4 beats?',['C4w','C4h','C4'],'C4w',{concept:'sym:w'}),
-    PICK('Which note lasts 2 beats?',['E4','E4h','E4w'],'E4h',{concept:'sym:h'})]},
   {id:'n13',name:'Rests',icon:'beat',gen:()=>[
     T('Rests are silent beats','A rest means: keep counting, but do not play.',[['count','q qr q qr']]),
     MCQ('What do you do on a rest?',['Count silently','Play softly','Skip ahead'],'Count silently',{visual:{sym:'qr'},concept:'sym:qr'}),
@@ -774,7 +778,14 @@ const COURSE=[
   {id:'n14',name:'Quick pairs',icon:'beat',gen:()=>[
     T('Eighth notes','Two eighth notes fit in one beat. Count "1 and 2 and".',[['count','q q e e e e']]),
     MCQ('How many eighth notes fit in one beat?',['2','1','4'],'2',{visual:{sym:'e'},concept:'sym:e',keep:true}),
+    MCQ('On paper, an eighth note has a flag. How long is it?',['Half a beat','1 beat','2 beats'],'Half a beat',{keep:true,visual:{staff:'E4e E4e D4 C4h'},concept:'sym:e'}),
     RHY('q q e e q'),RHY('e e q e e q'),RHY('e e e e h')]},
+  {id:'r5',name:'Dotted notes',icon:'staff',gen:()=>[
+    TS('A dot makes it longer','A dot after a note adds half its length again. A dotted half note lasts 3 beats. A dotted quarter lasts 1½ beats and is usually followed by a quick note.','C4h. E4q. D4e C4h',{}),
+    MCQ('How many beats does this note last?',['3','2','4'],'3',{keep:true,visual:{staff:'G4h.'},concept:'sym:h.'}),
+    MCQ('How many beats does this note last?',['1½','1','2'],'1½',{keep:true,visual:{staff:'E4q.'},concept:'sym:q.'}),
+    ...shuffle(times(3,()=>{const [k,b]=pick([['',"1"],['h',"2"],['w',"4"],['h.',"3"]]);return MCQ('How many beats does this note last?',['1','2','3','4'],b,{keep:true,visual:{staff:pick(C2G)+k},concept:'sym:'+(k||'q')})})),
+    PICK('Which note lasts 3 beats?',['C4h','C4h.','C4w'],'C4h.',{concept:'sym:h.'})]},
   {id:'r6',name:'Bars and time',icon:'staff',gen:()=>[
     TS('Bars and time signatures','Bar lines split music into small groups called bars. The top number of the time signature says how many beats fit in each bar.','C4 D4 E4 F4 | G4h G4h',{time:'4/4'}),
     MCQ('How many beats fit in each bar?',['4','3','2'],'4',{visual:{staff:'C4 E4 G4 E4 | C4w',time:'4/4'},keep:true,concept:'rd:time'}),
@@ -879,7 +890,7 @@ const COURSE=[
     ...times(3,()=>READP(pick(BASS),{clef:'F'})),
     PLAY('Read and play','@C3L C3 D3 E3 D3 C3h',{staff:true,names:false,clef:'F',hand:'C3',left:true}),
     PLAY('Read and play','@C3L G3 F3 E3 D3 C3h',{staff:true,names:false,clef:'F',hand:'C3',left:true})]},
-  SONG('s9','Hot Cross Buns, left hand','@C3L E3 D3 C3h | E3 D3 C3h | C3 C3 D3 D3 | E3 D3 C3h',{tempo:70,fingers:true,intro:'The same song, low down, with your left hand: fingers 3, 4 and 5.'})
+  SONG('s9','Hot Cross Buns, left hand','@C3L E3 D3 C3h | E3 D3 C3h | C3 C3 D3 D3 | E3 D3 C3h',{tempo:70,fingers:true,clef:'F',intro:'The same song, low down, with your left hand: fingers 3, 4 and 5.'})
  ]}
 ];
 const NODES=COURSE.flatMap(u=>u.nodes.map(n=>Object.assign(n,{unit:u})));
@@ -1268,25 +1279,25 @@ function drawStaff(tg){
   if(!opt.staff)return;
   const {ctx,w,h}=fit($('#staff'));
   ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
-  const lg=Math.min(h/10,16),yc=h*.48,Y=d=>yc-(d-34)*lg/2;
+  const B=P.song.clef==='F'?18:30,lg=Math.min(h/10,16),yc=h*.48,Y=d=>yc-(d-B-4)*lg/2;
   const x0=lg*5.4+14,spb=Math.max(lg*5.5,52);
   ctx.strokeStyle='#2a2826';ctx.lineWidth=1;
-  for(let d=30;d<=38;d+=2){ctx.beginPath();ctx.moveTo(6,Math.round(Y(d))+.5);ctx.lineTo(w-6,Math.round(Y(d))+.5);ctx.stroke()}
+  for(let d=B;d<=B+8;d+=2){ctx.beginPath();ctx.moveTo(6,Math.round(Y(d))+.5);ctx.lineTo(w-6,Math.round(Y(d))+.5);ctx.stroke()}
   // barlines
   const bpb=P.song.bpb||4,pu=P.song.pickup||0;
   for(let b=pu;b<=P.len+.01;b+=bpb){
     if(b===0)continue;const x=x0+(b-P.t)*spb-spb*.25;if(x>w)break;if(x<x0-spb*2)continue;
-    ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Y(38));ctx.lineTo(Math.round(x)+.5,Y(30));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(Math.round(x)+.5,Y(B+8));ctx.lineTo(Math.round(x)+.5,Y(B));ctx.stroke();
   }
   // playhead
-  ctx.fillStyle='rgba(47,107,255,.12)';ctx.fillRect(x0-lg*1.3,Y(42)-lg,lg*2.6,Y(26)-Y(42)+lg*2);
+  ctx.fillStyle='rgba(47,107,255,.12)';ctx.fillRect(x0-lg*1.3,Y(B+12)-lg,lg*2.6,Y(B-4)-Y(B+12)+lg*2);
   for(const n of P.notes){
     const x=x0+(n.start-P.t)*spb;if(x<-30||x>w+30)continue;
     const y=Y(n.d),col=n.st===1?'#bab4ad':n.st===2?'#b3172f':n===tg?'#2f6bff':'#161515';
     ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.2;
     // ledger lines
-    for(let ld=28;ld>=n.d;ld-=2){ctx.beginPath();ctx.moveTo(x-lg*1.2,Y(ld));ctx.lineTo(x+lg*1.2,Y(ld));ctx.stroke()}
-    for(let ld=40;ld<=n.d;ld+=2){ctx.beginPath();ctx.moveTo(x-lg*1.2,Y(ld));ctx.lineTo(x+lg*1.2,Y(ld));ctx.stroke()}
+    for(let ld=B-2;ld>=n.d;ld-=2){ctx.beginPath();ctx.moveTo(x-lg*1.2,Y(ld));ctx.lineTo(x+lg*1.2,Y(ld));ctx.stroke()}
+    for(let ld=B+10;ld<=n.d;ld+=2){ctx.beginPath();ctx.moveTo(x-lg*1.2,Y(ld));ctx.lineTo(x+lg*1.2,Y(ld));ctx.stroke()}
     // accidental
     if(n.acc){ctx.font=`${lg*2.1}px "Noto Music",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n.acc==='#'?'♯':'♭',x-lg*1.75,y-(n.acc==='b'?lg*.35:0))}
     // head
@@ -1295,19 +1306,23 @@ function drawStaff(tg){
     if(hollow){ctx.lineWidth=lg*.22;ctx.stroke()}else ctx.fill();
     ctx.lineWidth=Math.max(1.2,lg*.11);
     if(n.dur<4){
-      const upS=n.d<34,sx=upS?x+lg*.58:x-lg*.58,ey=upS?y-lg*3.4:y+lg*3.4;
+      const upS=n.d<B+4,sx=upS?x+lg*.58:x-lg*.58,ey=upS?y-lg*3.4:y+lg*3.4;
       ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx,ey);ctx.stroke();
       if(n.dur<1){ctx.lineWidth=lg*.28;ctx.beginPath();ctx.moveTo(sx,ey);ctx.quadraticCurveTo(sx+lg*1.1,ey+(upS?lg*1:-lg*1),sx+lg*.7,ey+(upS?lg*2.2:-lg*2.2));ctx.stroke()}
     }
-    if(n.dur===1.5||n.dur===3||n.dur===.75){ctx.beginPath();ctx.arc(x+lg*1.2,y-(n.d%2===0?lg*.45:0),lg*.2,0,Math.PI*2);ctx.fill()}
+    if(n.dur===1.5||n.dur===3||n.dur===.75){ctx.beginPath();ctx.arc(x+lg*1.2,y-((n.d-B)%2===0?lg*.45:0),lg*.2,0,Math.PI*2);ctx.fill()}
     if(P.names){ctx.font=`600 ${Math.max(12,lg*1.05)}px Figtree,sans-serif`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle=n.st===1?'#bab4ad':'#5f5a55';ctx.fillText(n.name,x,h-2)}
   }
   // fade passed notes and draw clef
   const fg=ctx.createLinearGradient(0,0,x0-lg*1.3,0);fg.addColorStop(0,'#fff');fg.addColorStop(.75,'rgba(255,255,255,.92)');fg.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle=fg;ctx.fillRect(0,0,x0-lg*1.3,h);
   ctx.strokeStyle='#2a2826';ctx.lineWidth=1;
-  for(let d=30;d<=38;d+=2){ctx.beginPath();ctx.moveTo(6,Math.round(Y(d))+.5);ctx.lineTo(x0-lg*1.4,Math.round(Y(d))+.5);ctx.stroke()}
-  if(clefOK||(clefOK=!!(document.fonts&&document.fonts.check(`20px "Noto Music"`,'\u{1D11E}')))){ctx.fillStyle='#161515';ctx.font=`${lg*4}px "Noto Music",serif`;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText('\u{1D11E}',10,Y(32))}
+  for(let d=B;d<=B+8;d+=2){ctx.beginPath();ctx.moveTo(6,Math.round(Y(d))+.5);ctx.lineTo(x0-lg*1.4,Math.round(Y(d))+.5);ctx.stroke()}
+  if(B===18){const y=Y(B+6),x=12;ctx.fillStyle=ctx.strokeStyle='#161515';ctx.lineWidth=lg*.36;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(x+lg*.3,y,lg*.46,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x,y-lg*1.4,x+lg*2.6,y-lg*1.6,x+lg*2.6,y+lg*.2);ctx.bezierCurveTo(x+lg*2.6,y+lg*2,x+lg,y+lg*3,x-lg*.2,y+lg*3.6);ctx.stroke();
+    ctx.beginPath();ctx.arc(x+lg*3.4,y-lg*.5,lg*.26,0,Math.PI*2);ctx.arc(x+lg*3.4,y+lg*.5,lg*.26,0,Math.PI*2);ctx.fill()}
+  else if(clefOK||(clefOK=!!(document.fonts&&document.fonts.check(`20px "Noto Music"`,'\u{1D11E}')))){ctx.fillStyle='#161515';ctx.font=`${lg*4}px "Noto Music",serif`;ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillText('\u{1D11E}',10,Y(32))}
 }
 let last=0,clefOK=false;
 function frame(now){
